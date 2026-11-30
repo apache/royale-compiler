@@ -119,6 +119,15 @@ public class WatchThread extends Thread
 	private Set<Path> watchedPaths;
 	private WatchService watchService;
 
+	/**
+	 * The compilation units of rebuilds that had errors, which wrote nothing:
+	 * they're rebuilt and written with the next change. A later rebuild only
+	 * covers its own changes and their dependents, so without them a unit
+	 * changed while the build was broken (e.g. a class whose change broke a
+	 * class that uses it) kept its previous output once the build was fixed.
+	 */
+	private Set<ICompilationUnit> unwrittenCUs = new HashSet<ICompilationUnit>();
+
 	public void run()
 	{
 		try
@@ -242,6 +251,8 @@ public class WatchThread extends Thread
 
 		System.out.println("File change detected. Recompiling " + name + "...");
 
+		addUnwritten(changedCUs);
+
 		problems.clear();
 
 		// An unexpected failure in one recompile (e.g. while publishing) used to end the watch
@@ -258,6 +269,11 @@ public class WatchThread extends Thread
 			if (!problems.hasFilteredProblems() || !problems.hasErrors())
 			{
 				writer.write(changedCUs);
+				unwrittenCUs.clear();
+			}
+			else
+			{
+				unwrittenCUs.addAll(changedCUs);
 			}
 		}
 		catch (InterruptedException e)
@@ -266,6 +282,7 @@ public class WatchThread extends Thread
 		}
 		catch (Exception e)
 		{
+			unwrittenCUs.addAll(changedCUs);
 			System.err.println(new InternalCompilerProblem(e));
 			System.err.println("Recompiling " + name + " failed. Still watching: save a file to recompile again.");
 		}
@@ -280,6 +297,22 @@ public class WatchThread extends Thread
 		}
 
 		System.out.println("Watching for file changes in target " + name + "...");
+	}
+
+	/**
+	 * Adds the units that earlier rebuilds couldn't write (see unwrittenCUs),
+	 * except those whose file has been removed since.
+	 */
+	private void addUnwritten(Set<ICompilationUnit> changedCUs)
+	{
+		for (ICompilationUnit cu : unwrittenCUs)
+		{
+			String path = cu.getAbsoluteFilename();
+			if (path != null && workspace.getCompilationUnits(path, project).contains(cu))
+			{
+				changedCUs.add(cu);
+			}
+		}
 	}
 
 	/**
