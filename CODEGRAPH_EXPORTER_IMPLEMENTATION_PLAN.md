@@ -359,12 +359,12 @@ Each entry is found by walking the type's syntax tree, including private members
 | --- | --- |
 | `kind` | `dispatch` or `listen`. |
 | `via` | `addEventListener`, `dispatchEvent`, `mxml` for an MXML event attribute, or the qualified name of a Royale helper (`org.apache.royale.utils.sendEvent`, `sendStrandEvent`, `sendBeadEvent`). |
-| `name` | The event type string, when it is a string literal or a constant with a string initial value. |
+| `name` | The event type string, when it is a string literal or a constant with a string initial value, whatever the constant's declared type. |
 | `nameConstant` | A reference to the class or package constant used as the event type. Omitted when the constant is not part of the public API (private, protected, internal, or `@private`), because it has no graph symbol; `name` is still recorded. |
 | `eventClass` | The event class: the constructed class for `dispatchEvent(new SomeEvent(...))`, the static type of another dispatched value, the first parameter type of a listener, or the type declared by `[Event]` for an MXML attribute. |
-| `target` | The resolved type of the object the event is dispatched on or listened to. An unqualified call targets the containing type. |
+| `target` | The resolved type of the object the event is dispatched on or listened to. An unqualified call targets the containing type, and a class named directly (`SomeClass.dispatchEvent(...)`) targets that class. |
 | `handler` | The listener function's name, when it is a named function or a named function expression. |
-| `member` | The name of the containing member. Omitted for MXML attributes and field initializers. |
+| `member` | The name of the containing method or accessor. Omitted for MXML attributes and field initializers, including function expressions in field initializers. |
 | `source` | The source-root-relative file, only when it differs from the symbol's `source` (for example, an included script file). |
 | `line` | The 1-based line of the call or MXML attribute. |
 

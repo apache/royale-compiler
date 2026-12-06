@@ -31,6 +31,7 @@ import org.apache.royale.compiler.definitions.IConstantDefinition;
 import org.apache.royale.compiler.definitions.IDefinition;
 import org.apache.royale.compiler.definitions.IEventDefinition;
 import org.apache.royale.compiler.definitions.IFunctionDefinition;
+import org.apache.royale.compiler.definitions.IInterfaceDefinition;
 import org.apache.royale.compiler.definitions.IParameterDefinition;
 import org.apache.royale.compiler.definitions.ITypeDefinition;
 import org.apache.royale.compiler.internal.tree.as.FunctionNode;
@@ -98,12 +99,8 @@ final class CodeGraphEventCollector
             type = nodeType;
             member = null;
         }
-        else if (node instanceof IFunctionNode && member == null && type != null)
-        {
-            String name = ((IFunctionNode)node).getName();
-            if (name != null && !name.isEmpty())
-                member = name;
-        }
+        else if (member == null && type != null && isMemberFunction(node))
+            member = ((IFunctionNode)node).getName();
         if (type != null)
         {
             if (node instanceof IFunctionCallNode)
@@ -134,6 +131,21 @@ final class CodeGraphEventCollector
             if (functionNode != null)
                 functionNode.discardFunctionBody();
         }
+    }
+
+    /**
+     * Returns true for a method or accessor declared directly in a type, but
+     * not for a function expression in a field initializer or a function
+     * nested inside one.
+     */
+    private boolean isMemberFunction(IASNode node)
+    {
+        if (!(node instanceof IFunctionNode) || node.getParent() instanceof IFunctionObjectNode)
+            return false;
+        IFunctionDefinition definition = ((IFunctionNode)node).getDefinition();
+        String name = ((IFunctionNode)node).getName();
+        return definition != null && definition.getParent() instanceof ITypeDefinition
+                && name != null && !name.isEmpty();
     }
 
     private ITypeDefinition getDeclaredType(IASNode node)
@@ -180,7 +192,7 @@ final class CodeGraphEventCollector
                 return;
             CodeGraphEvent event = createEvent(CodeGraphEvent.KIND_DISPATCH, called.getQualifiedName(), call,
                     type, member);
-            event.setTarget(exporter.createTypeReference(arguments[0].resolveType(project)));
+            event.setTarget(exporter.createTypeReference(resolveTargetType(arguments[0])));
             setDispatchedEvent(event, arguments[1]);
             addEvent(type, event);
         }
@@ -230,7 +242,20 @@ final class CodeGraphEventCollector
         if (receiver instanceof ILanguageIdentifierNode
                 && ((ILanguageIdentifierNode)receiver).getKind() == LanguageIdentifierKind.SUPER)
             return exporter.createTypeReference(type);
-        return exporter.createTypeReference(receiver.resolveType(project));
+        return exporter.createTypeReference(resolveTargetType(receiver));
+    }
+
+    /**
+     * Returns the type an event is dispatched on or listened to. A class or
+     * interface named directly, as in {@code SomeClass.dispatchEvent(...)},
+     * is the target itself rather than its class traits.
+     */
+    private ITypeDefinition resolveTargetType(IExpressionNode expression)
+    {
+        IDefinition definition = expression.resolve(project);
+        if (definition instanceof IClassDefinition || definition instanceof IInterfaceDefinition)
+            return (ITypeDefinition)definition;
+        return expression.resolveType(project);
     }
 
     private void setDispatchedEvent(CodeGraphEvent event, IExpressionNode argument)
@@ -249,10 +274,26 @@ final class CodeGraphEventCollector
             return;
         }
         ITypeDefinition argumentType = argument.resolveType(project);
-        if (argumentType != null && "String".equals(argumentType.getQualifiedName()))
+        if (isStringValue(argument, argumentType))
             setEventName(event, argument);
         else if (argumentType != null && !"Object".equals(argumentType.getQualifiedName()))
             event.setEventClass(exporter.createTypeReference(argumentType));
+    }
+
+    /**
+     * Returns true when the expression is a string: a string literal, a
+     * constant with a string initial value whatever its declared type, or an
+     * expression typed as String.
+     */
+    private boolean isStringValue(IExpressionNode expression, ITypeDefinition type)
+    {
+        if (expression instanceof ILiteralNode)
+            return ((ILiteralNode)expression).getLiteralType() == LiteralType.STRING;
+        IDefinition definition = expression.resolve(project);
+        if (definition instanceof IConstantDefinition
+                && ((IConstantDefinition)definition).resolveInitialValue(project) instanceof String)
+            return true;
+        return type != null && "String".equals(type.getQualifiedName());
     }
 
     private void setEventName(CodeGraphEvent event, IExpressionNode expression)

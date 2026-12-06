@@ -354,6 +354,77 @@ public class TestCodeGraphExporter extends ASTestBase
     }
 
     @Test
+    public void testNamedClosuresInFieldInitializersAreNotMembers()
+    {
+        IFileNode fileNode = compileAS("package example {"
+                + "public class Widget {"
+                + "private var callback:Function = function emit():void { dispatchEvent(\"change\"); };"
+                + "private var forward:Function = function dispatchEvent():void { other.dispatchEvent(\"select\"); };"
+                + "private var other:Widget;"
+                + "public function dispatchEvent(event:Object):Boolean { return true; }"
+                + "}"
+                + "}");
+        List<IDefinition> definitions = Arrays.asList(fileNode.getTopLevelDefinitions(true, false));
+
+        CodeGraphModel model = new CodeGraphExporter(project).export(definitions,
+                Collections.<IASNode>singletonList(fileNode), "js", null);
+        List<CodeGraphEvent> events = model.getSymbols().get(0).getEvents();
+
+        assertEquals(2, events.size());
+        assertEquals("change", events.get(0).getName());
+        assertNull(events.get(0).getMember());
+        assertEquals("select", events.get(1).getName());
+        assertNull(events.get(1).getMember());
+    }
+
+    @Test
+    public void testClassReceiversAreRecordedAsClasses()
+    {
+        IFileNode fileNode = compileAS("package example {"
+                + "public class Widget {"
+                + "public function commit():void { Hub.dispatchEvent(\"change\"); }"
+                + "}"
+                + "}"
+                + "class Hub { public static function dispatchEvent(event:Object):Boolean { return true; } }");
+        List<IDefinition> definitions = Arrays.asList(fileNode.getTopLevelDefinitions(true, false));
+
+        CodeGraphModel model = new CodeGraphExporter(project).export(definitions,
+                Collections.<IASNode>singletonList(fileNode), "js", null);
+        CodeGraphEvent event = model.getSymbols().get(0).getEvents().get(0);
+
+        assertNotNull(event.getTarget());
+        CodeGraphSymbol hub = null;
+        for (CodeGraphSymbol external : model.getExternalSymbols())
+        {
+            if (external.getId().equals(event.getTarget().getId()))
+                hub = external;
+        }
+        assertNotNull(hub);
+        assertEquals("class", hub.getKind());
+    }
+
+    @Test
+    public void testUntypedStringConstantsKeepTheirEventName()
+    {
+        IFileNode fileNode = compileAS("package example {"
+                + "public class Widget {"
+                + "public static const CHANGE:* = \"change\";"
+                + "public function dispatchEvent(event:Object):Boolean { return true; }"
+                + "public function commit():void { dispatchEvent(CHANGE); }"
+                + "}"
+                + "}");
+        List<IDefinition> definitions = Arrays.asList(fileNode.getTopLevelDefinitions(true, false));
+
+        CodeGraphModel model = new CodeGraphExporter(project).export(definitions,
+                Collections.<IASNode>singletonList(fileNode), "js", null);
+        CodeGraphEvent event = model.getSymbols().get(0).getEvents().get(0);
+
+        assertEquals("change", event.getName());
+        assertEquals("as3://example/Widget#CHANGE", event.getNameConstant().getId());
+        assertNull(event.getEventClass());
+    }
+
+    @Test
     public void testEventForwardingMethodsAreNotRecorded()
     {
         IFileNode fileNode = compileAS("package example {"
