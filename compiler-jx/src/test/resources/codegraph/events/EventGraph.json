@@ -104,6 +104,25 @@
           },
           "member": "finish",
           "line": 43
+        },
+        {
+          "kind": "dispatch",
+          "via": "dispatchEvent",
+          "name": "reset",
+          "eventClass": {
+            "id": "as3://codegraph/events/EventGraphEvent",
+            "qualifiedName": "codegraph.events.EventGraphEvent",
+            "external": false,
+            "unresolved": false
+          },
+          "target": {
+            "id": "as3://codegraph/events/EventGraph",
+            "qualifiedName": "codegraph.events.EventGraph",
+            "external": false,
+            "unresolved": false
+          },
+          "member": "finish",
+          "line": 44
         }
       ],
       "members": [

@@ -89,8 +89,12 @@ final class CodeGraphEventCollector
     private void visit(IASNode node, ITypeDefinition type, String member)
     {
         ITypeDefinition nodeType = getDeclaredType(node);
-        if (nodeType != null && typeSymbols.containsKey(nodeType.getQualifiedName()))
+        if (nodeType != null)
         {
+            // Events inside a class that is not exported, such as an MXML
+            // <fx:Component>, belong to that class, not to the enclosing type.
+            if (!typeSymbols.containsKey(nodeType.getQualifiedName()))
+                return;
             type = nodeType;
             member = null;
         }
@@ -275,7 +279,13 @@ final class CodeGraphEventCollector
     {
         IFunctionDefinition handler = null;
         if (expression instanceof IFunctionObjectNode)
-            handler = ((IFunctionObjectNode)expression).getFunctionNode().getDefinition();
+        {
+            IFunctionNode functionNode = ((IFunctionObjectNode)expression).getFunctionNode();
+            handler = functionNode.getDefinition();
+            String name = functionNode.getName();
+            if (name != null && !name.isEmpty())
+                event.setHandler(name);
+        }
         else
         {
             IDefinition definition = expression.resolve(project);

@@ -60,6 +60,7 @@ public final class CodeGraphExporter
     private final Set<String> exportedQualifiedNames = new HashSet<String>();
     private final Set<String> exportedDefinitionNames = new HashSet<String>();
     private final Map<String, ITypeDefinition> externalDefinitions = new HashMap<String, ITypeDefinition>();
+    private final Map<String, Set<String>> staticVariableCollisions = new HashMap<String, Set<String>>();
 
     public CodeGraphExporter(ICompilerProject project)
     {
@@ -83,6 +84,7 @@ public final class CodeGraphExporter
         exportedQualifiedNames.clear();
         exportedDefinitionNames.clear();
         externalDefinitions.clear();
+        staticVariableCollisions.clear();
         for (IDefinition definition : definitions)
         {
             if (!definition.isPublic() || isExcludedFromPublicAPI(definition))
@@ -522,10 +524,13 @@ public final class CodeGraphExporter
     }
 
     /**
-     * Returns a reference to a class, interface, or package constant.
+     * Returns a reference to a class, interface, or package constant, or null
+     * when the constant is not part of the public API and so has no symbol.
      */
     CodeGraphReference createConstantReference(IConstantDefinition definition)
     {
+        if (!definition.isPublic() || isExcludedFromPublicAPI(definition))
+            return null;
         ITypeDefinition owner = (ITypeDefinition)definition.getAncestorOfType(ITypeDefinition.class);
         if (owner == null)
         {
@@ -534,8 +539,22 @@ public final class CodeGraphExporter
                     !exportedDefinitionNames.contains(qualifiedName), false);
         }
         String ownerName = owner.getQualifiedName();
-        return new CodeGraphReference(CodeGraphIdFactory.member(ownerName, definition.getBaseName()),
-                definition.getQualifiedName(), !exportedQualifiedNames.contains(ownerName), false);
+        String id = definition.isStatic() && getCachedStaticVariableCollisions(owner).contains(definition.getBaseName())
+                ? CodeGraphIdFactory.staticMember(ownerName, definition.getBaseName())
+                : CodeGraphIdFactory.member(ownerName, definition.getBaseName());
+        return new CodeGraphReference(id, definition.getQualifiedName(), !exportedQualifiedNames.contains(ownerName),
+                false);
+    }
+
+    private Set<String> getCachedStaticVariableCollisions(ITypeDefinition owner)
+    {
+        Set<String> collisions = staticVariableCollisions.get(owner.getQualifiedName());
+        if (collisions == null)
+        {
+            collisions = getStaticVariableCollisions(owner);
+            staticVariableCollisions.put(owner.getQualifiedName(), collisions);
+        }
+        return collisions;
     }
 
     private CodeGraphReference createReference(ITypeDefinition definition, String displayName)

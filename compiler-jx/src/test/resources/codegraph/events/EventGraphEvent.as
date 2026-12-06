@@ -22,6 +22,11 @@ package codegraph.events
     {
         public static const COMPLETE:String = "complete";
 
+        /**
+         * @private
+         */
+        public static const RESET:String = "reset";
+
         public function EventGraphEvent(type:String)
         {
         }

@@ -72,6 +72,31 @@ public class TestCodeGraphMXMLEvents extends MXMLTestBase
         assertEquals("completeHandler", dispatch.getMember());
     }
 
+    @Test
+    public void testEventsInsideInlineComponentsAreNotAttributedToTheDocument()
+    {
+        IMXMLFileNode fileNode = compileMXML(""
+                + "<custom:TestInstance xmlns:fx=\"http://ns.adobe.com/mxml/2009\""
+                + " xmlns:custom=\"library://ns.apache.org/royale/test\">\n"
+                + "<fx:Declarations>\n"
+                + "<fx:Component className=\"InlineRenderer\">\n"
+                + "<custom:TestInstance complete=\"someFunction()\">\n"
+                + "<fx:Script><![CDATA[\n"
+                + "public function commit():void { dispatchEvent(\"inner\"); }\n"
+                + "public function dispatchEvent(event:Object):Boolean { return true; }\n"
+                + "]]></fx:Script>\n"
+                + "</custom:TestInstance>\n"
+                + "</fx:Component>\n"
+                + "</fx:Declarations>\n"
+                + "</custom:TestInstance>");
+        IDefinition document = fileNode.getDocumentNode().getClassDefinition();
+
+        CodeGraphModel model = new CodeGraphExporter(project).export(Collections.singleton(document),
+                Collections.<IASNode>singletonList(fileNode), "js", null);
+
+        assertEquals(0, model.getSymbols().get(0).getEvents().size());
+    }
+
     private CodeGraphEvent findEvent(List<CodeGraphEvent> events, String kind, String handler)
     {
         for (CodeGraphEvent event : events)

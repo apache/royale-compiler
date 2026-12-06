@@ -291,6 +291,69 @@ public class TestCodeGraphExporter extends ASTestBase
     }
 
     @Test
+    public void testNamedFunctionExpressionHandlersKeepTheirName()
+    {
+        IFileNode fileNode = compileAS("package example {"
+                + "public class Widget {"
+                + "public function addEventListener(type:String, listener:Function):void {}"
+                + "public function commit():void {"
+                + "addEventListener(\"change\", function changeHandler(event:WidgetEvent):void {});"
+                + "}"
+                + "}"
+                + "}"
+                + "class WidgetEvent {}");
+        List<IDefinition> definitions = Arrays.asList(fileNode.getTopLevelDefinitions(true, false));
+
+        CodeGraphModel model = new CodeGraphExporter(project).export(definitions,
+                Collections.<IASNode>singletonList(fileNode), "js", null);
+        CodeGraphEvent event = model.getSymbols().get(0).getEvents().get(0);
+
+        assertEquals("changeHandler", event.getHandler());
+        assertEquals("WidgetEvent", event.getEventClass().getQualifiedName());
+    }
+
+    @Test
+    public void testUnexportedEventConstantsAreNotReferenced()
+    {
+        IFileNode fileNode = compileAS("package example {"
+                + "public class Widget {"
+                + "private static const CHANGE:String = \"change\";"
+                + "public function dispatchEvent(event:Object):Boolean { return true; }"
+                + "public function commit():void { dispatchEvent(CHANGE); }"
+                + "}"
+                + "}");
+        List<IDefinition> definitions = Arrays.asList(fileNode.getTopLevelDefinitions(true, false));
+
+        CodeGraphModel model = new CodeGraphExporter(project).export(definitions,
+                Collections.<IASNode>singletonList(fileNode), "js", null);
+        List<CodeGraphEvent> events = model.getSymbols().get(0).getEvents();
+
+        assertEquals(1, events.size());
+        assertEquals("change", events.get(0).getName());
+        assertNull(events.get(0).getNameConstant());
+    }
+
+    @Test
+    public void testStaticEventConstantReferencesUseCollisionAwareIds()
+    {
+        IFileNode fileNode = compileAS("package example {"
+                + "public class Widget {"
+                + "public static const CHANGE:String = \"change\";"
+                + "public var CHANGE:String;"
+                + "public function dispatchEvent(event:Object):Boolean { return true; }"
+                + "public function commit():void { dispatchEvent(Widget.CHANGE); }"
+                + "}"
+                + "}");
+        List<IDefinition> definitions = Arrays.asList(fileNode.getTopLevelDefinitions(true, false));
+
+        CodeGraphModel model = new CodeGraphExporter(project).export(definitions,
+                Collections.<IASNode>singletonList(fileNode), "js", null);
+        CodeGraphEvent event = model.getSymbols().get(0).getEvents().get(0);
+
+        assertEquals("as3://example/Widget#CHANGE:static", event.getNameConstant().getId());
+    }
+
+    @Test
     public void testEventForwardingMethodsAreNotRecorded()
     {
         IFileNode fileNode = compileAS("package example {"

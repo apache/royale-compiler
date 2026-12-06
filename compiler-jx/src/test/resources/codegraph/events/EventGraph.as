@@ -41,6 +41,7 @@ package codegraph.events
         {
             dispatchEvent(new EventGraphEvent(EventGraphEvent.COMPLETE));
             source.dispatchEvent("progress");
+            dispatchEvent(new EventGraphEvent(EventGraphEvent.RESET));
         }
 
         private function completeHandler(event:EventGraphEvent):void
