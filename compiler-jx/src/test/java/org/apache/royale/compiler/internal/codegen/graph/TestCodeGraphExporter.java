@@ -25,12 +25,17 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
+import org.apache.commons.io.FileUtils;
+
 import org.apache.royale.compiler.definitions.IDefinition;
 import org.apache.royale.compiler.internal.test.ASTestBase;
+import org.apache.royale.compiler.tree.as.IASNode;
 import org.apache.royale.compiler.tree.as.IClassNode;
 import org.apache.royale.compiler.tree.as.IFileNode;
 import org.junit.Test;
@@ -190,6 +195,141 @@ public class TestCodeGraphExporter extends ASTestBase
                 assertEquals("MissingParameterType", method.getParameters().get(0).getType().getQualifiedName());
                 assertTrue(method.getParameters().get(0).getType().isUnresolved());
         }
+
+    @Test
+    public void testEventDispatchesAndListenersAreCollected()
+    {
+        IFileNode fileNode = compileAS("package example {"
+                + "public class Widget {"
+                + "public static const CHANGE:String = \"change\";"
+                + "private var other:Widget;"
+                + "public function Widget() {"
+                + "addEventListener(CHANGE, changeHandler);"
+                + "other.addEventListener(\"select\", function(event:WidgetEvent):void {});"
+                + "}"
+                + "public function addEventListener(type:String, listener:Function):void {}"
+                + "public function dispatchEvent(event:Object):Boolean { return true; }"
+                + "public function commit():void {"
+                + "dispatchEvent(new WidgetEvent(Widget.CHANGE));"
+                + "other.dispatchEvent(\"select\");"
+                + "}"
+                + "private function changeHandler(event:WidgetEvent):void {}"
+                + "}"
+                + "}"
+                + "class WidgetEvent { public function WidgetEvent(type:String) {} }");
+        List<IDefinition> definitions = Arrays.asList(fileNode.getTopLevelDefinitions(true, false));
+
+        CodeGraphModel model = new CodeGraphExporter(project).export(definitions,
+                Collections.<IASNode>singletonList(fileNode), "js", null);
+        List<CodeGraphEvent> events = model.getSymbols().get(0).getEvents();
+
+        assertEquals(4, events.size());
+        CodeGraphEvent listen = events.get(0);
+        assertEquals("listen", listen.getKind());
+        assertEquals("addEventListener", listen.getVia());
+        assertEquals("change", listen.getName());
+        assertEquals("as3://example/Widget#CHANGE", listen.getNameConstant().getId());
+        assertFalse(listen.getNameConstant().isExternal());
+        assertEquals("example.Widget", listen.getTarget().getQualifiedName());
+        assertEquals("changeHandler", listen.getHandler());
+        assertEquals("WidgetEvent", listen.getEventClass().getQualifiedName());
+        assertEquals("Widget", listen.getMember());
+
+        CodeGraphEvent closureListen = events.get(1);
+        assertEquals("select", closureListen.getName());
+        assertNull(closureListen.getNameConstant());
+        assertNull(closureListen.getHandler());
+        assertEquals("WidgetEvent", closureListen.getEventClass().getQualifiedName());
+        assertEquals("example.Widget", closureListen.getTarget().getQualifiedName());
+
+        CodeGraphEvent dispatch = events.get(2);
+        assertEquals("dispatch", dispatch.getKind());
+        assertEquals("dispatchEvent", dispatch.getVia());
+        assertEquals("change", dispatch.getName());
+        assertEquals("as3://example/Widget#CHANGE", dispatch.getNameConstant().getId());
+        assertEquals("WidgetEvent", dispatch.getEventClass().getQualifiedName());
+        assertEquals("commit", dispatch.getMember());
+
+        CodeGraphEvent stringDispatch = events.get(3);
+        assertEquals("select", stringDispatch.getName());
+        assertNull(stringDispatch.getEventClass());
+        assertEquals("example.Widget", stringDispatch.getTarget().getQualifiedName());
+    }
+
+    @Test
+    public void testRoyaleSendEventHelpersAreDispatches() throws IOException
+    {
+        File helper = new File(tempDir, "org/apache/royale/utils/sendEvent.as");
+        FileUtils.writeStringToFile(helper, "package org.apache.royale.utils {"
+                + "public function sendEvent(dispatcher:Object, event:Object):Boolean { return true; }"
+                + "}", "UTF-8");
+        try
+        {
+            IFileNode fileNode = compileAS("package example {"
+                    + "import org.apache.royale.utils.sendEvent;"
+                    + "public class Widget {"
+                    + "public var target:Widget;"
+                    + "public function commit():void { sendEvent(target, \"change\"); }"
+                    + "}"
+                    + "}");
+            List<IDefinition> definitions = Arrays.asList(fileNode.getTopLevelDefinitions(true, false));
+
+            CodeGraphModel model = new CodeGraphExporter(project).export(definitions,
+                    Collections.<IASNode>singletonList(fileNode), "js", null);
+            List<CodeGraphEvent> events = model.getSymbols().get(0).getEvents();
+
+            assertEquals(1, events.size());
+            assertEquals("dispatch", events.get(0).getKind());
+            assertEquals("org.apache.royale.utils.sendEvent", events.get(0).getVia());
+            assertEquals("change", events.get(0).getName());
+            assertEquals("example.Widget", events.get(0).getTarget().getQualifiedName());
+        }
+        finally
+        {
+            FileUtils.deleteQuietly(new File(tempDir, "org"));
+        }
+    }
+
+    @Test
+    public void testEventForwardingMethodsAreNotRecorded()
+    {
+        IFileNode fileNode = compileAS("package example {"
+                + "public class Dispatcher extends Base {"
+                + "override public function addEventListener(type:String, listener:Function):void {"
+                + "super.addEventListener(type, listener);"
+                + "}"
+                + "override public function dispatchEvent(event:Object):Boolean {"
+                + "return super.dispatchEvent(event);"
+                + "}"
+                + "}"
+                + "}"
+                + "class Base {"
+                + "public function addEventListener(type:String, listener:Function):void {}"
+                + "public function dispatchEvent(event:Object):Boolean { return true; }"
+                + "}");
+        List<IDefinition> definitions = Arrays.asList(fileNode.getTopLevelDefinitions(true, false));
+
+        CodeGraphModel model = new CodeGraphExporter(project).export(definitions,
+                Collections.<IASNode>singletonList(fileNode), "js", null);
+
+        assertTrue(model.getSymbols().get(0).getEvents().isEmpty());
+    }
+
+    @Test
+    public void testEventsAreOnlyCollectedWhenSyntaxTreesAreProvided()
+    {
+        IFileNode fileNode = compileAS("package example {"
+                + "public class Widget {"
+                + "public function commit():void { dispatchEvent(\"change\"); }"
+                + "public function dispatchEvent(event:Object):Boolean { return true; }"
+                + "}"
+                + "}");
+        List<IDefinition> definitions = Arrays.asList(fileNode.getTopLevelDefinitions(true, false));
+
+        CodeGraphModel model = new CodeGraphExporter(project).export(definitions, "js", null);
+
+        assertTrue(model.getSymbols().get(0).getEvents().isEmpty());
+    }
 
         private CodeGraphSymbol findSymbol(CodeGraphModel model, String kind)
         {

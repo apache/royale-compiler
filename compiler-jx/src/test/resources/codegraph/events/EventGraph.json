@@ -1,0 +1,398 @@
+{
+  "schemaVersion": "1.1",
+  "target": "js",
+  "module": "EventGraph",
+  "symbols": [
+    {
+      "id": "as3://codegraph/events/EventGraph",
+      "qualifiedName": "codegraph.events.EventGraph",
+      "baseName": "EventGraph",
+      "package": "codegraph.events",
+      "kind": "class",
+      "source": "codegraph/events/EventGraph.as",
+      "visibility": "public",
+      "baseType": {
+        "id": "as3://Object",
+        "qualifiedName": "Object",
+        "external": true,
+        "unresolved": false
+      },
+      "metadata": [
+        {
+          "name": "Event",
+          "attributes": [
+            {
+              "key": "name",
+              "value": "complete"
+            },
+            {
+              "key": "type",
+              "value": "codegraph.events.EventGraphEvent"
+            }
+          ],
+          "references": [
+            {
+              "id": "as3://codegraph/events/EventGraphEvent",
+              "qualifiedName": "codegraph.events.EventGraphEvent",
+              "external": false,
+              "unresolved": false
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "kind": "listen",
+          "via": "addEventListener",
+          "name": "complete",
+          "nameConstant": {
+            "id": "as3://codegraph/events/EventGraphEvent#COMPLETE",
+            "qualifiedName": "COMPLETE",
+            "external": false,
+            "unresolved": false
+          },
+          "eventClass": {
+            "id": "as3://codegraph/events/EventGraphEvent",
+            "qualifiedName": "codegraph.events.EventGraphEvent",
+            "external": false,
+            "unresolved": false
+          },
+          "target": {
+            "id": "as3://codegraph/events/EventGraph",
+            "qualifiedName": "codegraph.events.EventGraph",
+            "external": false,
+            "unresolved": false
+          },
+          "handler": "completeHandler",
+          "member": "EventGraph",
+          "line": 28
+        },
+        {
+          "kind": "dispatch",
+          "via": "dispatchEvent",
+          "name": "complete",
+          "nameConstant": {
+            "id": "as3://codegraph/events/EventGraphEvent#COMPLETE",
+            "qualifiedName": "COMPLETE",
+            "external": false,
+            "unresolved": false
+          },
+          "eventClass": {
+            "id": "as3://codegraph/events/EventGraphEvent",
+            "qualifiedName": "codegraph.events.EventGraphEvent",
+            "external": false,
+            "unresolved": false
+          },
+          "target": {
+            "id": "as3://codegraph/events/EventGraph",
+            "qualifiedName": "codegraph.events.EventGraph",
+            "external": false,
+            "unresolved": false
+          },
+          "member": "finish",
+          "line": 42
+        },
+        {
+          "kind": "dispatch",
+          "via": "dispatchEvent",
+          "name": "progress",
+          "target": {
+            "id": "as3://codegraph/events/EventGraph",
+            "qualifiedName": "codegraph.events.EventGraph",
+            "external": false,
+            "unresolved": false
+          },
+          "member": "finish",
+          "line": 43
+        }
+      ],
+      "members": [
+        {
+          "id": "as3://codegraph/events/EventGraph#addEventListener(String,Function)",
+          "qualifiedName": "addEventListener",
+          "baseName": "addEventListener",
+          "package": "codegraph.events",
+          "kind": "method",
+          "source": "codegraph/events/EventGraph.as",
+          "visibility": "public",
+          "declaringType": {
+            "id": "as3://codegraph/events/EventGraph",
+            "qualifiedName": "codegraph.events.EventGraph",
+            "external": false,
+            "unresolved": false
+          },
+          "returnType": {
+            "id": "as3://void",
+            "qualifiedName": "void",
+            "external": true,
+            "unresolved": false
+          },
+          "parameters": [
+            {
+              "name": "type",
+              "type": {
+                "id": "as3://String",
+                "qualifiedName": "String",
+                "external": true,
+                "unresolved": false
+              },
+              "optional": false,
+              "rest": false,
+              "defaultValue": null
+            },
+            {
+              "name": "listener",
+              "type": {
+                "id": "as3://Function",
+                "qualifiedName": "Function",
+                "external": true,
+                "unresolved": false
+              },
+              "optional": false,
+              "rest": false,
+              "defaultValue": null
+            }
+          ]
+        },
+        {
+          "id": "as3://codegraph/events/EventGraph#constructor()",
+          "qualifiedName": "codegraph.events.EventGraph",
+          "baseName": "EventGraph",
+          "package": "codegraph.events",
+          "kind": "constructor",
+          "source": "codegraph/events/EventGraph.as",
+          "visibility": "public",
+          "declaringType": {
+            "id": "as3://codegraph/events/EventGraph",
+            "qualifiedName": "codegraph.events.EventGraph",
+            "external": false,
+            "unresolved": false
+          }
+        },
+        {
+          "id": "as3://codegraph/events/EventGraph#dispatchEvent(Object)",
+          "qualifiedName": "dispatchEvent",
+          "baseName": "dispatchEvent",
+          "package": "codegraph.events",
+          "kind": "method",
+          "source": "codegraph/events/EventGraph.as",
+          "visibility": "public",
+          "declaringType": {
+            "id": "as3://codegraph/events/EventGraph",
+            "qualifiedName": "codegraph.events.EventGraph",
+            "external": false,
+            "unresolved": false
+          },
+          "returnType": {
+            "id": "as3://Boolean",
+            "qualifiedName": "Boolean",
+            "external": true,
+            "unresolved": false
+          },
+          "parameters": [
+            {
+              "name": "event",
+              "type": {
+                "id": "as3://Object",
+                "qualifiedName": "Object",
+                "external": true,
+                "unresolved": false
+              },
+              "optional": false,
+              "rest": false,
+              "defaultValue": null
+            }
+          ]
+        },
+        {
+          "id": "as3://codegraph/events/EventGraph#finish()",
+          "qualifiedName": "finish",
+          "baseName": "finish",
+          "package": "codegraph.events",
+          "kind": "method",
+          "source": "codegraph/events/EventGraph.as",
+          "visibility": "public",
+          "declaringType": {
+            "id": "as3://codegraph/events/EventGraph",
+            "qualifiedName": "codegraph.events.EventGraph",
+            "external": false,
+            "unresolved": false
+          },
+          "returnType": {
+            "id": "as3://void",
+            "qualifiedName": "void",
+            "external": true,
+            "unresolved": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "as3://codegraph/events/EventGraphEvent",
+      "qualifiedName": "codegraph.events.EventGraphEvent",
+      "baseName": "EventGraphEvent",
+      "package": "codegraph.events",
+      "kind": "class",
+      "source": "codegraph/events/EventGraphEvent.as",
+      "visibility": "public",
+      "baseType": {
+        "id": "as3://Object",
+        "qualifiedName": "Object",
+        "external": true,
+        "unresolved": false
+      },
+      "members": [
+        {
+          "id": "as3://codegraph/events/EventGraphEvent#COMPLETE",
+          "qualifiedName": "COMPLETE",
+          "baseName": "COMPLETE",
+          "package": "codegraph.events",
+          "kind": "constant",
+          "source": "codegraph/events/EventGraphEvent.as",
+          "visibility": "public",
+          "modifiers": {
+            "static": true,
+            "final": false,
+            "dynamic": false,
+            "override": false,
+            "abstract": false,
+            "native": false
+          },
+          "initialValue": "complete",
+          "declaringType": {
+            "id": "as3://codegraph/events/EventGraphEvent",
+            "qualifiedName": "codegraph.events.EventGraphEvent",
+            "external": false,
+            "unresolved": false
+          },
+          "type": {
+            "id": "as3://String",
+            "qualifiedName": "String",
+            "external": true,
+            "unresolved": false
+          }
+        },
+        {
+          "id": "as3://codegraph/events/EventGraphEvent#constructor(String)",
+          "qualifiedName": "codegraph.events.EventGraphEvent",
+          "baseName": "EventGraphEvent",
+          "package": "codegraph.events",
+          "kind": "constructor",
+          "source": "codegraph/events/EventGraphEvent.as",
+          "visibility": "public",
+          "declaringType": {
+            "id": "as3://codegraph/events/EventGraphEvent",
+            "qualifiedName": "codegraph.events.EventGraphEvent",
+            "external": false,
+            "unresolved": false
+          },
+          "parameters": [
+            {
+              "name": "type",
+              "type": {
+                "id": "as3://String",
+                "qualifiedName": "String",
+                "external": true,
+                "unresolved": false
+              },
+              "optional": false,
+              "rest": false,
+              "defaultValue": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "externalSymbols": [
+    {
+      "id": "as3://Boolean",
+      "qualifiedName": "Boolean",
+      "baseName": "Boolean",
+      "package": "",
+      "kind": "class",
+      "external": true,
+      "origin": "js.swc",
+      "visibility": "public",
+      "modifiers": {
+        "static": false,
+        "final": true,
+        "dynamic": false,
+        "override": false,
+        "abstract": false,
+        "native": false
+      }
+    },
+    {
+      "id": "as3://Function",
+      "qualifiedName": "Function",
+      "baseName": "Function",
+      "package": "",
+      "kind": "class",
+      "external": true,
+      "origin": "js.swc",
+      "visibility": "public",
+      "modifiers": {
+        "static": false,
+        "final": false,
+        "dynamic": true,
+        "override": false,
+        "abstract": false,
+        "native": false
+      }
+    },
+    {
+      "id": "as3://Object",
+      "qualifiedName": "Object",
+      "baseName": "Object",
+      "package": "",
+      "kind": "class",
+      "external": true,
+      "origin": "js.swc",
+      "visibility": "public",
+      "modifiers": {
+        "static": false,
+        "final": false,
+        "dynamic": true,
+        "override": false,
+        "abstract": false,
+        "native": false
+      }
+    },
+    {
+      "id": "as3://String",
+      "qualifiedName": "String",
+      "baseName": "String",
+      "package": "",
+      "kind": "class",
+      "external": true,
+      "origin": "js.swc",
+      "visibility": "public",
+      "modifiers": {
+        "static": false,
+        "final": true,
+        "dynamic": false,
+        "override": false,
+        "abstract": false,
+        "native": false
+      }
+    },
+    {
+      "id": "as3://void",
+      "qualifiedName": "void",
+      "baseName": "void",
+      "package": "",
+      "kind": "class",
+      "external": true,
+      "visibility": "public",
+      "modifiers": {
+        "static": false,
+        "final": true,
+        "dynamic": false,
+        "override": false,
+        "abstract": false,
+        "native": false
+      }
+    }
+  ]
+}

@@ -48,6 +48,7 @@ import org.apache.royale.compiler.definitions.metadata.IMetaTag;
 import org.apache.royale.compiler.definitions.metadata.IMetaTagAttribute;
 import org.apache.royale.compiler.projects.ICompilerProject;
 import org.apache.royale.compiler.projects.IASProject;
+import org.apache.royale.compiler.tree.as.IASNode;
 import org.apache.royale.compiler.tree.as.IDocumentableDefinitionNode;
 
 /**
@@ -57,6 +58,7 @@ public final class CodeGraphExporter
 {
     private final ICompilerProject project;
     private final Set<String> exportedQualifiedNames = new HashSet<String>();
+    private final Set<String> exportedDefinitionNames = new HashSet<String>();
     private final Map<String, ITypeDefinition> externalDefinitions = new HashMap<String, ITypeDefinition>();
 
     public CodeGraphExporter(ICompilerProject project)
@@ -66,25 +68,46 @@ public final class CodeGraphExporter
 
     public CodeGraphModel export(Collection<IDefinition> definitions, String target, String module)
     {
+        return export(definitions, Collections.<IASNode>emptyList(), target, module);
+    }
+
+    /**
+     * Exports the definitions and records the event dispatches and listener
+     * registrations found in the given syntax trees on the exported types
+     * that contain them.
+     */
+    public CodeGraphModel export(Collection<IDefinition> definitions, Collection<IASNode> syntaxTrees,
+            String target, String module)
+    {
         CodeGraphModel model = new CodeGraphModel(target, module);
         exportedQualifiedNames.clear();
+        exportedDefinitionNames.clear();
         externalDefinitions.clear();
         for (IDefinition definition : definitions)
         {
-            if (definition.isPublic() && !isExcludedFromPublicAPI(definition) && isSupportedType(definition))
+            if (!definition.isPublic() || isExcludedFromPublicAPI(definition))
+                continue;
+            exportedDefinitionNames.add(definition.getQualifiedName());
+            if (isSupportedType(definition))
                 exportedQualifiedNames.add(definition.getQualifiedName());
         }
+        Map<String, CodeGraphSymbol> typeSymbols = new HashMap<String, CodeGraphSymbol>();
         for (IDefinition definition : definitions)
         {
             if (!definition.isPublic() || isExcludedFromPublicAPI(definition))
                 continue;
             if (isSupportedType(definition))
-                model.addSymbol(exportType((ITypeDefinition)definition));
+            {
+                CodeGraphSymbol typeSymbol = exportType((ITypeDefinition)definition);
+                typeSymbols.put(definition.getQualifiedName(), typeSymbol);
+                model.addSymbol(typeSymbol);
+            }
             else if (definition instanceof IFunctionDefinition)
                 model.addSymbol(exportFunction((IFunctionDefinition)definition, null));
             else if (definition instanceof IVariableDefinition)
                 model.addSymbol(exportVariable((IVariableDefinition)definition, null, false));
         }
+        new CodeGraphEventCollector(project, this, typeSymbols).collect(syntaxTrees);
         for (ITypeDefinition externalDefinition : externalDefinitions.values())
         {
             CodeGraphSymbol externalSymbol = createSymbol(externalDefinition, getTypeKind(externalDefinition));
@@ -355,8 +378,16 @@ public final class CodeGraphExporter
         symbol.setAbstract(definition.isAbstract());
         symbol.setNative(definition.isNative());
         String source = definition.getContainingSourceFilePath(project);
-        if (source == null)
-            return;
+        if (source != null)
+            symbol.setSource(toPortableSource(source));
+    }
+
+    /**
+     * Returns a source path relative to its source root, or the file name when
+     * the file is outside every source root.
+     */
+    String toPortableSource(String source)
+    {
         File sourceFile = new File(source).getAbsoluteFile();
         if (project instanceof IASProject)
         {
@@ -364,13 +395,15 @@ public final class CodeGraphExporter
             {
                 String relativeSource = relativize(sourceRoot.getAbsoluteFile(), sourceFile);
                 if (relativeSource != null)
-                {
-                    symbol.setSource(relativeSource);
-                    return;
-                }
+                    return relativeSource;
             }
         }
-        symbol.setSource(sourceFile.getName());
+        return sourceFile.getName();
+    }
+
+    boolean isSameFile(String first, String second)
+    {
+        return new File(first).getAbsoluteFile().equals(new File(second).getAbsoluteFile());
     }
 
     private String relativize(File root, File file)
@@ -474,6 +507,35 @@ public final class CodeGraphExporter
         if (external)
             externalDefinitions.put(qualifiedName, definition);
         return new CodeGraphReference(CodeGraphIdFactory.definition(qualifiedName), qualifiedName, external, false);
+    }
+
+    /**
+     * Returns a reference to a resolved type, or null when the type is
+     * missing or is the any type.
+     */
+    CodeGraphReference createTypeReference(ITypeDefinition definition)
+    {
+        if (definition == null || "*".equals(definition.getQualifiedName())
+                || "void".equals(definition.getQualifiedName()))
+            return null;
+        return createReference(definition);
+    }
+
+    /**
+     * Returns a reference to a class, interface, or package constant.
+     */
+    CodeGraphReference createConstantReference(IConstantDefinition definition)
+    {
+        ITypeDefinition owner = (ITypeDefinition)definition.getAncestorOfType(ITypeDefinition.class);
+        if (owner == null)
+        {
+            String qualifiedName = definition.getQualifiedName();
+            return new CodeGraphReference(CodeGraphIdFactory.definition(qualifiedName), qualifiedName,
+                    !exportedDefinitionNames.contains(qualifiedName), false);
+        }
+        String ownerName = owner.getQualifiedName();
+        return new CodeGraphReference(CodeGraphIdFactory.member(ownerName, definition.getBaseName()),
+                definition.getQualifiedName(), !exportedQualifiedNames.contains(ownerName), false);
     }
 
     private CodeGraphReference createReference(ITypeDefinition definition, String displayName)

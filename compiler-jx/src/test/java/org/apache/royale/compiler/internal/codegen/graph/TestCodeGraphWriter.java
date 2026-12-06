@@ -53,7 +53,7 @@ public class TestCodeGraphWriter
         assertConformsToSchema(output.toString());
 
         assertEquals("{\n"
-                + "  \"schemaVersion\": \"1.0\",\n"
+                + "  \"schemaVersion\": \"1.1\",\n"
                 + "  \"target\": \"js\",\n"
                 + "  \"module\": null,\n"
                 + "  \"symbols\": [\n"
@@ -119,17 +119,95 @@ public class TestCodeGraphWriter
     }
 
     @Test
-    public void testGoldenDocumentConformsToSchema() throws IOException
+    public void testEventsAreWrittenInSourceOrder() throws IOException
     {
-        InputStream documentInput = getClass().getResourceAsStream("/codegraph/golden/GraphRoot.json");
-        assertTrue("Golden code graph resource is missing", documentInput != null);
-        try
+        CodeGraphModel model = new CodeGraphModel("js", "events");
+        CodeGraphSymbol owner = new CodeGraphSymbol("as3://example/Widget", "example.Widget", "Widget", "example", "class");
+        CodeGraphEvent dispatch = new CodeGraphEvent(CodeGraphEvent.KIND_DISPATCH, "dispatchEvent", 12, 8);
+        dispatch.setName("change");
+        dispatch.setNameConstant(new CodeGraphReference("as3://example/Widget#CHANGE", "CHANGE", false, false));
+        dispatch.setMember("commit");
+        CodeGraphEvent listen = new CodeGraphEvent(CodeGraphEvent.KIND_LISTEN, "mxml", 3, 4);
+        listen.setName("click");
+        listen.setEventClass(new CodeGraphReference("as3://example/ClickEvent", "example.ClickEvent", true, false));
+        listen.setTarget(new CodeGraphReference("as3://example/Button", "example.Button", true, false));
+        listen.setHandler("clickHandler");
+        listen.setSource("example\\included.as");
+        owner.addEvent(dispatch);
+        owner.addEvent(listen);
+        model.addSymbol(owner);
+
+        StringWriter output = new StringWriter();
+        new CodeGraphWriter().write(model, output);
+
+        assertConformsToSchema(output.toString());
+        assertEquals("{\n"
+                + "  \"schemaVersion\": \"1.1\",\n"
+                + "  \"target\": \"js\",\n"
+                + "  \"module\": \"events\",\n"
+                + "  \"symbols\": [\n"
+                + "    {\n"
+                + "      \"id\": \"as3://example/Widget\",\n"
+                + "      \"qualifiedName\": \"example.Widget\",\n"
+                + "      \"baseName\": \"Widget\",\n"
+                + "      \"package\": \"example\",\n"
+                + "      \"kind\": \"class\",\n"
+                + "      \"events\": [\n"
+                + "        {\n"
+                + "          \"kind\": \"dispatch\",\n"
+                + "          \"via\": \"dispatchEvent\",\n"
+                + "          \"name\": \"change\",\n"
+                + "          \"nameConstant\": {\n"
+                + "            \"id\": \"as3://example/Widget#CHANGE\",\n"
+                + "            \"qualifiedName\": \"CHANGE\",\n"
+                + "            \"external\": false,\n"
+                + "            \"unresolved\": false\n"
+                + "          },\n"
+                + "          \"member\": \"commit\",\n"
+                + "          \"line\": 12\n"
+                + "        },\n"
+                + "        {\n"
+                + "          \"kind\": \"listen\",\n"
+                + "          \"via\": \"mxml\",\n"
+                + "          \"name\": \"click\",\n"
+                + "          \"eventClass\": {\n"
+                + "            \"id\": \"as3://example/ClickEvent\",\n"
+                + "            \"qualifiedName\": \"example.ClickEvent\",\n"
+                + "            \"external\": true,\n"
+                + "            \"unresolved\": false\n"
+                + "          },\n"
+                + "          \"target\": {\n"
+                + "            \"id\": \"as3://example/Button\",\n"
+                + "            \"qualifiedName\": \"example.Button\",\n"
+                + "            \"external\": true,\n"
+                + "            \"unresolved\": false\n"
+                + "          },\n"
+                + "          \"handler\": \"clickHandler\",\n"
+                + "          \"source\": \"example/included.as\",\n"
+                + "          \"line\": 3\n"
+                + "        }\n"
+                + "      ]\n"
+                + "    }\n"
+                + "  ],\n"
+                + "  \"externalSymbols\": []\n"
+                + "}\n", output.toString());
+    }
+
+    @Test
+    public void testGoldenDocumentsConformToSchema() throws IOException
+    {
+        for (String resource : new String[] {"/codegraph/golden/GraphRoot.json", "/codegraph/events/EventGraph.json"})
         {
-            assertConformsToSchema(new ObjectMapper().readTree(documentInput));
-        }
-        finally
-        {
-            documentInput.close();
+            InputStream documentInput = getClass().getResourceAsStream(resource);
+            assertTrue("Golden code graph resource is missing: " + resource, documentInput != null);
+            try
+            {
+                assertConformsToSchema(new ObjectMapper().readTree(documentInput));
+            }
+            finally
+            {
+                documentInput.close();
+            }
         }
     }
 
@@ -169,7 +247,7 @@ public class TestCodeGraphWriter
 
     private void assertConformsToSchema(JsonNode document) throws IOException
     {
-        InputStream schemaInput = getClass().getResourceAsStream("codegraph-1.0.schema.json");
+        InputStream schemaInput = getClass().getResourceAsStream("codegraph-1.1.schema.json");
         assertTrue("Code graph schema resource is missing", schemaInput != null);
         try
         {
