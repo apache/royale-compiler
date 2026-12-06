@@ -28,7 +28,7 @@ import java.util.List;
  */
 public final class CodeGraphModel
 {
-    public static final String SCHEMA_VERSION = "1.0";
+    public static final String SCHEMA_VERSION = "1.1";
 
     private final String target;
     private final String module;

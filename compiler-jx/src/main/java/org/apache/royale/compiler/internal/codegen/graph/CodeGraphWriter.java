@@ -40,6 +40,35 @@ public final class CodeGraphWriter
         }
     };
 
+    private static final Comparator<CodeGraphEvent> EVENT_COMPARATOR = new Comparator<CodeGraphEvent>()
+    {
+        @Override
+        public int compare(CodeGraphEvent first, CodeGraphEvent second)
+        {
+            int result = compareStrings(first.getSource(), second.getSource());
+            if (result == 0)
+                result = Integer.compare(first.getLine(), second.getLine());
+            if (result == 0)
+                result = Integer.compare(first.getColumn(), second.getColumn());
+            if (result == 0)
+                result = first.getKind().compareTo(second.getKind());
+            if (result == 0)
+                result = first.getVia().compareTo(second.getVia());
+            if (result == 0)
+                result = compareStrings(first.getName(), second.getName());
+            return result;
+        }
+    };
+
+    private static int compareStrings(String first, String second)
+    {
+        if (first == null)
+            return second == null ? 0 : -1;
+        if (second == null)
+            return 1;
+        return first.compareTo(second);
+    }
+
     public void write(CodeGraphModel model, Writer writer) throws IOException
     {
         writer.write("{\n");
@@ -123,6 +152,10 @@ public final class CodeGraphWriter
         {
             writeMetadata(writer, symbol.getMetadata(), level + 1, --optionalPropertyCount > 0);
         }
+        if (!symbol.getEvents().isEmpty())
+        {
+            writeEvents(writer, symbol.getEvents(), level + 1, --optionalPropertyCount > 0);
+        }
         if (!symbol.getMembers().isEmpty())
             writeSymbols(writer, "members", symbol.getMembers(), level + 1, false);
         indent(writer, level);
@@ -163,6 +196,8 @@ public final class CodeGraphWriter
         if (!symbol.getParameters().isEmpty())
             result++;
         if (!symbol.getMetadata().isEmpty())
+            result++;
+        if (!symbol.getEvents().isEmpty())
             result++;
         if (!symbol.getMembers().isEmpty())
             result++;
@@ -347,6 +382,51 @@ public final class CodeGraphWriter
             indent(writer, level + 1);
             writer.write('}');
             if (i + 1 < metadata.size())
+                writer.write(',');
+            writer.write('\n');
+        }
+        indent(writer, level);
+        writer.write(']');
+        if (comma)
+            writer.write(',');
+        writer.write('\n');
+    }
+
+    private void writeEvents(Writer writer, List<CodeGraphEvent> events, int level, boolean comma)
+            throws IOException
+    {
+        List<CodeGraphEvent> sortedEvents = new ArrayList<CodeGraphEvent>(events);
+        Collections.sort(sortedEvents, EVENT_COMPARATOR);
+        indent(writer, level);
+        writeString(writer, "events");
+        writer.write(": [\n");
+        for (int i = 0; i < sortedEvents.size(); i++)
+        {
+            CodeGraphEvent event = sortedEvents.get(i);
+            indent(writer, level + 1);
+            writer.write("{\n");
+            writeProperty(writer, level + 2, "kind", event.getKind(), true);
+            writeProperty(writer, level + 2, "via", event.getVia(), true);
+            if (event.getName() != null)
+                writeProperty(writer, level + 2, "name", event.getName(), true);
+            if (event.getNameConstant() != null)
+                writeReferenceProperty(writer, level + 2, "nameConstant", event.getNameConstant(), true);
+            if (event.getEventClass() != null)
+                writeReferenceProperty(writer, level + 2, "eventClass", event.getEventClass(), true);
+            if (event.getTarget() != null)
+                writeReferenceProperty(writer, level + 2, "target", event.getTarget(), true);
+            if (event.getHandler() != null)
+                writeProperty(writer, level + 2, "handler", event.getHandler(), true);
+            if (event.getMember() != null)
+                writeProperty(writer, level + 2, "member", event.getMember(), true);
+            if (event.getSource() != null)
+                writeProperty(writer, level + 2, "source", event.getSource().replace('\\', '/'), true);
+            indent(writer, level + 2);
+            writeString(writer, "line");
+            writer.write(": " + event.getLine() + "\n");
+            indent(writer, level + 1);
+            writer.write('}');
+            if (i + 1 < sortedEvents.size())
                 writer.write(',');
             writer.write('\n');
         }

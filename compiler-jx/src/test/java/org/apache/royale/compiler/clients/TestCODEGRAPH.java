@@ -119,6 +119,21 @@ public class TestCODEGRAPH
     }
 
     @Test
+    public void testCompilerBackedEventGraphMatchesGolden() throws IOException
+    {
+        File sourceDirectory = testAdapter.getUnitTestBaseDir();
+        File sourceFile = new File(sourceDirectory, "codegraph/events/EventGraph.as");
+        outputFile = new File(testAdapter.getTempDir(), "codegraph/EventGraph.json");
+
+        int exitCode = compile(sourceFile, sourceDirectory, false);
+        assertEquals(problems.toString(), 0, exitCode);
+        String output = FileUtils.readFileToString(outputFile, "UTF-8");
+        File goldenFile = new File(sourceDirectory, "codegraph/events/EventGraph.json");
+        String goldenOutput = normalizeLineEndings(FileUtils.readFileToString(goldenFile, "UTF-8"));
+        assertEquals(goldenOutput, output);
+    }
+
+    @Test
     public void testPrivateASDocTagWithWindowsLineEndings()
     {
         ASDocComment comment = new ASDocComment(new CommonToken(0, "/**\r\n * @private\r\n */"));

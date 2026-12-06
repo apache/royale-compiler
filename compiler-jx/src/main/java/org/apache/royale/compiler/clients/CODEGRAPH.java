@@ -42,6 +42,7 @@ import org.apache.royale.compiler.problems.InternalCompilerProblem;
 import org.apache.royale.compiler.problems.ResourceBundleNotFoundProblem;
 import org.apache.royale.compiler.targets.ITarget.TargetType;
 import org.apache.royale.compiler.targets.ITargetSettings;
+import org.apache.royale.compiler.tree.as.IASNode;
 import org.apache.royale.compiler.units.ICompilationUnit;
 import org.apache.royale.compiler.units.requests.ISyntaxTreeRequestResult;
 
@@ -101,10 +102,11 @@ public class CODEGRAPH extends MXMLJSCRoyale
             }
 
             Collection<IDefinition> definitions = new ArrayList<IDefinition>();
-            Collection<ISyntaxTreeRequestResult> syntaxTrees = new ArrayList<ISyntaxTreeRequestResult>();
+            Collection<IASNode> syntaxTrees = new ArrayList<IASNode>();
             for (ICompilationUnit compilationUnit : getReachableCompilationUnits())
             {
-                syntaxTrees.add(compilationUnit.getSyntaxTreeRequest().get());
+                ISyntaxTreeRequestResult syntaxTree = compilationUnit.getSyntaxTreeRequest().get();
+                syntaxTrees.add(syntaxTree.getAST());
                 definitions.addAll(compilationUnit.getFileScopeRequest().get().getExternallyVisibleDefinitions());
             }
 
@@ -112,7 +114,8 @@ public class CODEGRAPH extends MXMLJSCRoyale
             String module = targetFile == null
                     ? FilenameUtils.getBaseName(getGraphOutputFile().getName())
                     : FilenameUtils.getBaseName(targetFile);
-            CodeGraphModel model = new CodeGraphExporter(project).export(definitions, getGraphTarget(), module);
+            CodeGraphModel model = new CodeGraphExporter(project).export(definitions, syntaxTrees,
+                    getGraphTarget(), module);
             syntaxTrees.clear();
             File outputFile = getGraphOutputFile();
             File parent = outputFile.getParentFile();

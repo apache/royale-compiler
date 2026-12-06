@@ -56,6 +56,7 @@ public final class CodeGraphSymbol
     private final List<CodeGraphParameter> parameters = new ArrayList<CodeGraphParameter>();
     private final List<CodeGraphMetadata> metadata = new ArrayList<CodeGraphMetadata>();
     private final List<CodeGraphSymbol> members = new ArrayList<CodeGraphSymbol>();
+    private final List<CodeGraphEvent> events = new ArrayList<CodeGraphEvent>();
 
     public CodeGraphSymbol(String id, String qualifiedName, String baseName, String packageName, String kind)
     {
@@ -315,5 +316,15 @@ public final class CodeGraphSymbol
     public List<CodeGraphSymbol> getMembers()
     {
         return Collections.unmodifiableList(members);
+    }
+
+    public void addEvent(CodeGraphEvent event)
+    {
+        events.add(event);
+    }
+
+    public List<CodeGraphEvent> getEvents()
+    {
+        return Collections.unmodifiableList(events);
     }
 }

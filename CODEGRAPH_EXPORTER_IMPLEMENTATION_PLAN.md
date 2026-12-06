@@ -222,7 +222,7 @@ Initially exclude:
 - Private, protected, and internal declarations.
 - Declarations excluded from the public documentation contract, including `@private`.
 - Compiler-generated implementation details unless they are actually part of the exported public SWC API.
-- Method bodies and local-variable dependency graphs.
+- Method bodies and local-variable dependency graphs. Schema 1.1 adds one narrow exception: the event dispatches and listener registrations described in [Event Usage (Schema 1.1)](#event-usage-schema-11).
 
 The objective is a public API/type graph, not a whole-program call graph.
 
@@ -348,6 +348,35 @@ The compiler test reactor passes 1,375 tests with zero failures and zero errors 
 - Each supported contract has a packaged, immutable schema named `codegraph-<major>.<minor>.schema.json` beside the graph model classes.
 - Writers emit one exact schema version. Consumers must reject unsupported major versions and may accept newer minor versions only when they tolerate unknown optional fields and enum values.
 - The schema, model version constant, writer output, and canonical golden document must change together and pass schema validation.
+
+### Event Usage (Schema 1.1)
+
+Schema 1.1 adds an optional `events` array to class symbols. It records where a type dispatches events and registers listeners, so tools can answer "who dispatches `change`" or "who listens to this event" without searching source text. The `[Event]` metadata only declares which events a type may dispatch; `events` records the sites that actually do it.
+
+Each entry is found by walking the type's syntax tree, including private members, closures, MXML script blocks, and MXML event attributes:
+
+| Field | Meaning |
+| --- | --- |
+| `kind` | `dispatch` or `listen`. |
+| `via` | `addEventListener`, `dispatchEvent`, `mxml` for an MXML event attribute, or the qualified name of a Royale helper (`org.apache.royale.utils.sendEvent`, `sendStrandEvent`, `sendBeadEvent`). |
+| `name` | The event type string, when it is a string literal or a constant with a string initial value, whatever the constant's declared type. |
+| `nameConstant` | A reference to the class or package constant used as the event type. Omitted when the constant is not part of the public API (private, protected, internal, or `@private`), because it has no graph symbol; `name` is still recorded. |
+| `eventClass` | The event class: the constructed class for `dispatchEvent(new SomeEvent(...))`, the static type of another dispatched value, the first parameter type of a listener, or the type declared by `[Event]` for an MXML attribute. |
+| `target` | The resolved type of the object the event is dispatched on or listened to. An unqualified call targets the containing type, and a class named directly (`SomeClass.dispatchEvent(...)`) targets that class. |
+| `handler` | The listener function's name, when it is a named function or a named function expression. |
+| `member` | The name of the containing method or accessor. Omitted for MXML attributes and field initializers, including function expressions in field initializers. |
+| `source` | The source-root-relative file, only when it differs from the symbol's `source` (for example, an included script file). |
+| `line` | The 1-based line of the call or MXML attribute. |
+
+Rules:
+
+- Detection is by call name, so calls on untyped receivers are still recorded; `target` is omitted when the receiver type is unknown.
+- Calls inside a method named `addEventListener` or `dispatchEvent` are not recorded, because they forward an existing registration or dispatch.
+- Classes that are not exported, such as an MXML `<fx:Component>`, are skipped with their contents; their events are not attributed to the enclosing type.
+- Entries are sorted by `source`, line, column, `kind`, `via`, and `name`.
+- `handler` and `member` are names, not references, because they are often private and private members are not graph symbols.
+- Function bodies are parsed on demand for the walk and released afterwards, matching the compiler's deferred-body handling.
+- `removeEventListener` and dynamic event names are not recorded.
 
 ## Implemented Pull Request Sequence
 
