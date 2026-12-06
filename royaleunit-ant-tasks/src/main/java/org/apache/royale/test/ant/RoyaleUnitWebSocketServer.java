@@ -18,10 +18,10 @@ package org.apache.royale.test.ant;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Queue;
 import java.util.Timer;
 import java.util.TimerTask;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 import org.apache.tools.ant.BuildException;
 import org.java_websocket.WebSocket;
@@ -45,7 +45,10 @@ public class RoyaleUnitWebSocketServer extends WebSocketServer implements IRoyal
 
     private int timeout;
     private Timer timeoutTimer;
-    private List<String> queue = new ArrayList<String>();
+    //onMessage() adds from the WebSocket thread while RoyaleUnitSocketThread
+    //reads from its own thread, so the queue must be thread-safe, or
+    //concurrent add() and remove() calls can lose test reports
+    private Queue<String> queue = new ConcurrentLinkedQueue<String>();
     private Exception resultException;
 
     public Exception getException()
@@ -122,7 +125,7 @@ public class RoyaleUnitWebSocketServer extends WebSocketServer implements IRoyal
 
     public boolean isPending()
     {
-       return resultException == null && queue.size() == 0;
+       return resultException == null && queue.isEmpty();
     }
    
     /**
@@ -130,7 +133,7 @@ public class RoyaleUnitWebSocketServer extends WebSocketServer implements IRoyal
      */
     public String readNextTokenFromSocket() throws IOException
     {
-        return queue.remove(0);
+        return queue.poll();
     }
    
     private void sendOutboundMessage(WebSocket connection, String message)
