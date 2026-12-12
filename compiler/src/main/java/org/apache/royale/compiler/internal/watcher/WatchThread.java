@@ -94,6 +94,15 @@ public class WatchThread extends Thread
 		 * Writes the specified compilation units to the output directory.
 		 */
 		void write(Collection<ICompilationUnit> units) throws InterruptedException, IOException;
+
+		/**
+		 * Removes the output of the specified classes, whose source files were
+		 * removed. Called before write(). A writer that writes its whole
+		 * output again each time (a SWF or a SWC) has nothing to remove.
+		 */
+		default void remove(Collection<String> qualifiedNames) throws InterruptedException, IOException
+		{
+		}
 	}
 
 	public WatchThread(String name, IWatchWriter writer, Configuration config, RoyaleProject project, Workspace workspace, ProblemQuery problems)
@@ -127,6 +136,13 @@ public class WatchThread extends Thread
 	 * class that uses it) kept its previous output once the build was fixed.
 	 */
 	private Set<ICompilationUnit> unwrittenCUs = new HashSet<ICompilationUnit>();
+
+	/**
+	 * The classes of source files that were removed, whose output is removed
+	 * with the next rebuild that succeeds. Not before: until the classes that
+	 * used them are written again, their output still requires them.
+	 */
+	private Set<String> removedQNames = new HashSet<String>();
 
 	public void run()
 	{
@@ -224,6 +240,11 @@ public class WatchThread extends Thread
 				}
 				else if (kind.equals(StandardWatchEventKinds.ENTRY_DELETE))
 				{
+					// while the workspace still knows the file's units
+					for (ICompilationUnit cu : workspace.getCompilationUnits(normalizedChildPath, project))
+					{
+						removedQNames.addAll(cu.getQualifiedNames());
+					}
 					workspace.fileRemoved(fileSpec);
 				}
 				else if (kind.equals(StandardWatchEventKinds.ENTRY_MODIFY))
@@ -244,7 +265,7 @@ public class WatchThread extends Thread
 
 	private void recompile(Set<ICompilationUnit> changedCUs) throws InterruptedException, IOException
 	{
-		if (changedCUs.size() == 0)
+		if (changedCUs.size() == 0 && removedQNames.size() == 0)
 		{
 		    return;
 		}
@@ -268,6 +289,7 @@ public class WatchThread extends Thread
 
 			if (!problems.hasFilteredProblems() || !problems.hasErrors())
 			{
+				removeOutputOfRemovedFiles();
 				writer.write(changedCUs);
 				unwrittenCUs.clear();
 			}
@@ -297,6 +319,30 @@ public class WatchThread extends Thread
 		}
 
 		System.out.println("Watching for file changes in target " + name + "...");
+	}
+
+	/**
+	 * Removes the output of the classes whose source files were removed (see
+	 * removedQNames), except a class that's in the build again: a file that
+	 * was saved by deleting and creating it again, or a class that moved to
+	 * another file.
+	 */
+	private void removeOutputOfRemovedFiles() throws InterruptedException, IOException
+	{
+		List<String> qnames = new ArrayList<String>();
+		for (String qname : removedQNames)
+		{
+			if (project.resolveQNameToCompilationUnit(qname) == null)
+			{
+				qnames.add(qname);
+			}
+		}
+		removedQNames.clear();
+
+		if (!qnames.isEmpty())
+		{
+			writer.remove(qnames);
+		}
 	}
 
 	/**

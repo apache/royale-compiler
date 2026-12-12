@@ -370,6 +370,16 @@ public class MXMLJSCNative implements JSCompilerEntryPoint, ProblemQueryProvider
                     workspace.doneBuilding();
                 }
             }
+
+            public void remove(Collection<String> qualifiedNames) throws InterruptedException, IOException
+            {
+                File outputFolder = jsPublisher.getOutputFolder();
+                for (String qname : qualifiedNames)
+                {
+                    getOutputClassFile(qname, outputFolder).delete();
+                    getOutputSourceMapFile(qname, outputFolder).delete();
+                }
+            }
         };
         WatchThread watcherThread = new WatchThread(JSTargetType.JS_NATIVE.getText(), writer, config, project, workspace, problems);
         watcherThread.start();

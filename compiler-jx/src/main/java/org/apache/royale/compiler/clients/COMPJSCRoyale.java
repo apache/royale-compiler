@@ -842,6 +842,22 @@ public class COMPJSCRoyale extends MXMLJSCRoyale
                     workspace.doneBuilding();
                 }
             }
+
+            public void remove(Collection<String> qualifiedNames) throws InterruptedException, IOException
+            {
+                // a SWC is written again whole; a folder has a file per class
+                String outputPath = getOutputFilePath();
+                if (outputPath.endsWith(".swc"))
+                {
+                    return;
+                }
+                File outputFolder = new File(outputPath);
+                for (String qname : qualifiedNames)
+                {
+                    getOutputClassFile(qname, outputFolder, false).delete();
+                    getOutputSourceMapFile(qname, outputFolder, false).delete();
+                }
+            }
         };
         WatchThread watcherThread = new WatchThread(JSTargetType.JS_ROYALE.getText(), writer, config, project, workspace, problems);
         watcherThread.start();
