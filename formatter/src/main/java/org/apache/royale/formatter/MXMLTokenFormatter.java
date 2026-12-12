@@ -262,7 +262,9 @@ public class MXMLTokenFormatter extends BaseTokenFormatter {
 					if (nextToken != null && nextToken.getType() != MXMLTokenTypes.TOKEN_TAG_END
 							&& nextToken.getType() != MXMLTokenTypes.TOKEN_EMPTY_TAG_END) {
 						attributeIndent = getAttributeIndent(token);
-						if (nextToken.getType() != TOKEN_TYPE_EXTRA) {
+						if (settings.mxmlInsertNewLineBeforeFirstAttribute && attributesSpanLines(tokens, i + 1)) {
+							numRequiredNewLines = 1;
+						} else if (nextToken.getType() != TOKEN_TYPE_EXTRA) {
 							requiredSpace = true;
 						}
 					}
@@ -434,6 +436,42 @@ public class MXMLTokenFormatter extends BaseTokenFormatter {
 					elementStack.remove(elementStack.size() - 1);
 					if (elementStack.size() == 0) {
 						return false;
+					}
+					break;
+				}
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Whether the attributes of the open tag starting before startIndex will
+	 * span more than one line: a new line before any attribute after the
+	 * first, or more than one attribute with new lines between attributes.
+	 */
+	private boolean attributesSpanLines(List<IMXMLToken> tokens, int startIndex) {
+		int numAttributes = 0;
+		boolean newLineBeforeToken = false;
+		for (int i = startIndex; i < tokens.size(); i++) {
+			IMXMLToken token = tokens.get(i);
+			switch (token.getType()) {
+				case MXMLTokenTypes.TOKEN_TAG_END:
+				case MXMLTokenTypes.TOKEN_EMPTY_TAG_END: {
+					return false;
+				}
+				case MXMLTokenTypes.TOKEN_NAME: {
+					numAttributes++;
+					if (numAttributes > 1
+							&& (newLineBeforeToken || settings.mxmlInsertNewLineBetweenAttributes)) {
+						return true;
+					}
+					newLineBeforeToken = false;
+					break;
+				}
+				case MXMLTokenTypes.TOKEN_WHITESPACE:
+				case TOKEN_TYPE_EXTRA: {
+					if (countNewLinesInExtra(token) > 0) {
+						newLineBeforeToken = true;
 					}
 					break;
 				}

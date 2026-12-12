@@ -45,6 +45,7 @@ public class FormatterUtils {
 		settings.indentSwitchContents = configuration.getIndentSwitchContents();
 		settings.mxmlAlignAttributes = configuration.getMxmlAlignAttributes();
 		settings.mxmlInsertNewLineBetweenAttributes = configuration.getMxmlInsertNewLineBetweenAttributes();
+		settings.mxmlInsertNewLineBeforeFirstAttribute = configuration.getMxmlInsertNewLineBeforeFirstAttribute();
 		settings.mxmlIndentCData = configuration.getMxmlIndentCData();
 		return settings;
 	}

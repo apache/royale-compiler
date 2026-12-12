@@ -42,5 +42,6 @@ public class FormatterSettings {
 	public boolean indentSwitchContents = true;
 	public boolean mxmlAlignAttributes = false;
 	public boolean mxmlInsertNewLineBetweenAttributes = false;
+	public boolean mxmlInsertNewLineBeforeFirstAttribute = false;
 	public boolean mxmlIndentCData = true;
 }
