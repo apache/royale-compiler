@@ -264,6 +264,73 @@ public class TestMXMLTag extends BaseFormatterTests {
 	}
 
 	@Test
+	public void testNewLineBeforeFirstAttributeWhenAttributesSpanLines() {
+		FormatterSettings settings = new FormatterSettings();
+		settings.insertSpaces = false;
+		settings.mxmlInsertNewLineBeforeFirstAttribute = true;
+		MXMLTokenFormatter formatter = new MXMLTokenFormatter(settings);
+		String result = formatter.format("file.mxml",
+		// @formatter:off
+			"<s:Tag one=\"1\"\n" +
+			"\ttwo=\"2\">\n" +
+			"\t<s:Child three=\"3\" four=\"4\"/>\n" +
+			"</s:Tag>",
+			// @formatter:on
+			problems
+		);
+		assertEquals(
+		// @formatter:off
+				"<s:Tag\n" +
+				"\tone=\"1\"\n" +
+				"\ttwo=\"2\">\n" +
+				"\t<s:Child three=\"3\" four=\"4\"/>\n" +
+				"</s:Tag>",
+				// @formatter:on
+				result);
+	}
+
+	@Test
+	public void testNewLineBeforeFirstAttributeKeepsOneAttribute() {
+		FormatterSettings settings = new FormatterSettings();
+		settings.insertSpaces = false;
+		settings.mxmlInsertNewLineBeforeFirstAttribute = true;
+		MXMLTokenFormatter formatter = new MXMLTokenFormatter(settings);
+		String result = formatter.format("file.mxml",
+		// @formatter:off
+			"<s:Tag one=\"1\"/>",
+			// @formatter:on
+			problems
+		);
+		assertEquals(
+		// @formatter:off
+				"<s:Tag one=\"1\"/>",
+				// @formatter:on
+				result);
+	}
+
+	@Test
+	public void testNewLineBeforeFirstAttributeOnePerLine() {
+		FormatterSettings settings = new FormatterSettings();
+		settings.insertSpaces = false;
+		settings.mxmlInsertNewLineBetweenAttributes = true;
+		settings.mxmlInsertNewLineBeforeFirstAttribute = true;
+		MXMLTokenFormatter formatter = new MXMLTokenFormatter(settings);
+		String result = formatter.format("file.mxml",
+		// @formatter:off
+			"<s:Tag one=\"1\" two=\"2\"/>",
+			// @formatter:on
+			problems
+		);
+		assertEquals(
+		// @formatter:off
+				"<s:Tag\n" +
+				"\tone=\"1\"\n" +
+				"\ttwo=\"2\"/>",
+				// @formatter:on
+				result);
+	}
+
+	@Test
 	public void testMXMLAlignAttributes() {
 		FormatterSettings settings = new FormatterSettings();
 		settings.insertSpaces = false;

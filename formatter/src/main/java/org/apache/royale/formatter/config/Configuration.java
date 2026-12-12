@@ -627,6 +627,24 @@ public class Configuration {
     }
 
     //
+    // 'mxml-insert-new-line-first-attribute' option
+    //
+
+    private boolean mxmlInsertNewLineBeforeFirstAttribute = false;
+
+    public boolean getMxmlInsertNewLineBeforeFirstAttribute()
+    {
+        return mxmlInsertNewLineBeforeFirstAttribute;
+    }
+
+    @Config
+    @Mapping("mxml-insert-new-line-first-attribute")
+    public void setMxmlInsertNewLineBeforeFirstAttribute(ConfigurationValue cv, boolean b)
+    {
+        this.mxmlInsertNewLineBeforeFirstAttribute = b;
+    }
+
+    //
     // 'mxml-indent-cdata' option
     //
 
