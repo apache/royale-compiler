@@ -468,9 +468,10 @@ public class MXMLTokenFormatter extends BaseTokenFormatter {
 					newLineBeforeToken = false;
 					break;
 				}
+				case MXMLTokenTypes.TOKEN_STRING:
 				case MXMLTokenTypes.TOKEN_WHITESPACE:
 				case TOKEN_TYPE_EXTRA: {
-					if (countNewLinesInExtra(token) > 0) {
+					if (token.getText().indexOf('\n') != -1) {
 						newLineBeforeToken = true;
 					}
 					break;
