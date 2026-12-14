@@ -355,6 +355,16 @@ public class MXMLJSCRoyaleCordova implements JSCompilerEntryPoint, ProblemQueryP
                     workspace.doneBuilding();
                 }
             }
+
+            public void remove(Collection<String> qualifiedNames) throws InterruptedException, IOException
+            {
+                File outputFolder = jsPublisher.getOutputFolder();
+                for (String qname : qualifiedNames)
+                {
+                    getOutputClassFile(qname, outputFolder).delete();
+                    getOutputSourceMapFile(qname, outputFolder).delete();
+                }
+            }
         };
         WatchThread watcherThread = new WatchThread(JSTargetType.JS_ROYALE_CORDOVA.getText(), writer, config, project, workspace, problems);
         watcherThread.start();

@@ -359,10 +359,31 @@ public class MXMLJSCRoyale implements JSCompilerEntryPoint, ProblemQueryProvider
                 try
                 {
                     File outputFolder = jsPublisher.getOutputFolder();
+
+                    // The main file lists the reachable [Mixin] and [RemoteClass] classes, each
+                    // with a goog.require(), but it's only written again when it changes itself,
+                    // and then with the classes the first build found. A class that stopped
+                    // being reachable stayed required (the publisher then failed once its file
+                    // was removed: "Unable to find JavaScript filePath for class"), and one that
+                    // became reachable had no alias registered.
+                    boolean mainFileMetaDataChanged = updateMainFileMetaData();
+
                     for (ICompilationUnit unit : units)
                     {
                         writeCompilationUnit(unit, outputFolder);
                     }
+
+                    if (mainFileMetaDataChanged && !units.contains(mainCU))
+                    {
+                        writeCompilationUnit(mainCU, outputFolder);
+                    }
+
+                    // A unit that the application didn't reach before (a new class, or one
+                    // that nothing used) isn't among the changed or invalidated units when a
+                    // change starts using it, so it was never written, and the publisher
+                    // then can't find its JavaScript ("Unable to find JavaScript filePath for
+                    // class"). Write every reachable source unit that has no output yet.
+                    writeNewlyReachableCompilationUnits(units, outputFolder);
 
                     // ensures that the goog.addDependency() calls are updated
                     jsPublisher.publish(problems);
@@ -373,6 +394,16 @@ public class MXMLJSCRoyale implements JSCompilerEntryPoint, ProblemQueryProvider
                 finally
                 {
                     workspace.doneBuilding();
+                }
+            }
+
+            public void remove(Collection<String> qualifiedNames) throws InterruptedException, IOException
+            {
+                File outputFolder = jsPublisher.getOutputFolder();
+                for (String qname : qualifiedNames)
+                {
+                    getOutputClassFile(qname, outputFolder).delete();
+                    getOutputSourceMapFile(qname, outputFolder).delete();
                 }
             }
         };
@@ -489,6 +520,65 @@ public class MXMLJSCRoyale implements JSCompilerEntryPoint, ProblemQueryProvider
         problems.getErrorsAndWarnings(errs, warns);
 
         return compilationSuccess && (errs.size() == 0);
+    }
+
+    /**
+     * Collects the [Mixin] and [RemoteClass] classes that the application reaches now, as the
+     * first build does for the main file, and keeps them in the project if they differ from the
+     * ones it has.
+     *
+     * @return whether they differ, so the main file must be written again
+     */
+    protected boolean updateMainFileMetaData() throws InterruptedException
+    {
+        ArrayList<ICompilationUnit> roots = new ArrayList<ICompilationUnit>();
+        roots.add(mainCU);
+        roots.addAll(target.getIncludesCompilationUnits());
+
+        List<ICompilationUnit> reachableCompilationUnits = project.getReachableCompilationUnitsInSWFOrder(roots);
+        TreeSet<String> mixinClassNames = new TreeSet<String>();
+        HashMap<String, String> remoteClassAliasMap = new HashMap<String, String>();
+        ((RoyaleJSTarget)target).collectMixinMetaData(mixinClassNames, reachableCompilationUnits);
+        ((RoyaleJSTarget)target).collectRemoteClassMetaData(remoteClassAliasMap, reachableCompilationUnits);
+
+        if (mixinClassNames.equals(project.mixinClassNames) && remoteClassAliasMap.equals(project.remoteClassAliasMap))
+        {
+            return false;
+        }
+
+        project.mixinClassNames = mixinClassNames;
+        project.remoteClassAliasMap = remoteClassAliasMap;
+        return true;
+    }
+
+    /**
+     * Writes each AS or MXML unit that the application reaches, other than the ones just written,
+     * whose output file doesn't exist yet. Units from SWCs have no output of their own here
+     * (writeCompilationUnit skips them; the publisher copies their JavaScript).
+     */
+    protected void writeNewlyReachableCompilationUnits(Collection<ICompilationUnit> written, File outputFolder) throws InterruptedException, IOException
+    {
+        ArrayList<ICompilationUnit> roots = new ArrayList<ICompilationUnit>();
+        roots.add(mainCU);
+        roots.addAll(target.getIncludesCompilationUnits());
+
+        for (ICompilationUnit cu : project.getReachableCompilationUnitsInSWFOrder(roots))
+        {
+            ICompilationUnit.UnitType cuType = cu.getCompilationUnitType();
+            if (written.contains(cu)
+                    || (cuType != ICompilationUnit.UnitType.AS_UNIT && cuType != ICompilationUnit.UnitType.MXML_UNIT))
+            {
+                continue;
+            }
+
+            if (getOutputClassFile(cu.getQualifiedNames().get(0), outputFolder).exists())
+            {
+                continue;
+            }
+
+            cu.waitForBuildFinish(problems.getProblems(), null);
+            writeCompilationUnit(cu, outputFolder);
+        }
     }
 
     protected void writeCompilationUnit(ICompilationUnit cu, File outputFolder) throws InterruptedException, IOException

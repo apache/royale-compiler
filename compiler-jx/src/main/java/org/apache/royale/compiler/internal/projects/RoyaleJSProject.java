@@ -213,6 +213,29 @@ public class RoyaleJSProject extends RoyaleProject implements IRoyaleJSProject
         super.addDependency(from, to, dt, qname);
     }
     
+    /**
+     * Also forgets the requires, JS modules and interfaces that addDependency()
+     * recorded for the units. The units are cleaned to be built again, and
+     * building them records what they use now. Kept, a unit that stopped using a
+     * class would still require it when it's written again (in watch mode), and
+     * a class whose file was removed would stay in the build.
+     */
+    @Override
+    public void removeDependencies(Collection<ICompilationUnit> units)
+    {
+        // the same lock as the update*Map() methods that fill these maps
+        synchronized (this)
+        {
+            for (ICompilationUnit unit : units)
+            {
+                requires.remove(unit);
+                jsModules.remove(unit);
+                interfaces.remove(unit);
+            }
+        }
+        super.removeDependencies(units);
+    }
+
     private synchronized void updateRequiresMap(ICompilationUnit from, ICompilationUnit to,
     																		DependencyType dt, String qname)
     {

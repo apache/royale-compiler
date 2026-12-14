@@ -983,6 +983,9 @@ public class MXMLTreeBuilder
         if (qname == null)
             return;
 
+        if (fileNode != null)
+            fileNode.addTreeDependency(qname, type);
+
         ASProjectScope projectScope = getProjectScope();
         IDefinition definition = projectScope.findDefinitionByName(qname);
 
