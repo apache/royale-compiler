@@ -359,9 +359,23 @@ public class MXMLJSCRoyale implements JSCompilerEntryPoint, ProblemQueryProvider
                 try
                 {
                     File outputFolder = jsPublisher.getOutputFolder();
+
+                    // The main file lists the reachable [Mixin] and [RemoteClass] classes, each
+                    // with a goog.require(), but it's only written again when it changes itself,
+                    // and then with the classes the first build found. A class that stopped
+                    // being reachable stayed required (the publisher then failed once its file
+                    // was removed: "Unable to find JavaScript filePath for class"), and one that
+                    // became reachable had no alias registered.
+                    boolean mainFileMetaDataChanged = updateMainFileMetaData();
+
                     for (ICompilationUnit unit : units)
                     {
                         writeCompilationUnit(unit, outputFolder);
+                    }
+
+                    if (mainFileMetaDataChanged && !units.contains(mainCU))
+                    {
+                        writeCompilationUnit(mainCU, outputFolder);
                     }
 
                     // A unit that the application didn't reach before (a new class, or one
@@ -506,6 +520,35 @@ public class MXMLJSCRoyale implements JSCompilerEntryPoint, ProblemQueryProvider
         problems.getErrorsAndWarnings(errs, warns);
 
         return compilationSuccess && (errs.size() == 0);
+    }
+
+    /**
+     * Collects the [Mixin] and [RemoteClass] classes that the application reaches now, as the
+     * first build does for the main file, and keeps them in the project if they differ from the
+     * ones it has.
+     *
+     * @return whether they differ, so the main file must be written again
+     */
+    protected boolean updateMainFileMetaData() throws InterruptedException
+    {
+        ArrayList<ICompilationUnit> roots = new ArrayList<ICompilationUnit>();
+        roots.add(mainCU);
+        roots.addAll(target.getIncludesCompilationUnits());
+
+        List<ICompilationUnit> reachableCompilationUnits = project.getReachableCompilationUnitsInSWFOrder(roots);
+        TreeSet<String> mixinClassNames = new TreeSet<String>();
+        HashMap<String, String> remoteClassAliasMap = new HashMap<String, String>();
+        ((RoyaleJSTarget)target).collectMixinMetaData(mixinClassNames, reachableCompilationUnits);
+        ((RoyaleJSTarget)target).collectRemoteClassMetaData(remoteClassAliasMap, reachableCompilationUnits);
+
+        if (mixinClassNames.equals(project.mixinClassNames) && remoteClassAliasMap.equals(project.remoteClassAliasMap))
+        {
+            return false;
+        }
+
+        project.mixinClassNames = mixinClassNames;
+        project.remoteClassAliasMap = remoteClassAliasMap;
+        return true;
     }
 
     /**
