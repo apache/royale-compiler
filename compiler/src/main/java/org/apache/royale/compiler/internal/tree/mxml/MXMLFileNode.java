@@ -23,11 +23,15 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import org.apache.royale.compiler.asdoc.IASDocComment;
+import org.apache.royale.compiler.common.DependencyType;
+import org.apache.royale.compiler.common.DependencyTypeSet;
 import org.apache.royale.compiler.common.IEmbedResolver;
 import org.apache.royale.compiler.config.CompilerDiagnosticsConstants;
 import org.apache.royale.compiler.definitions.IClassDefinition;
@@ -119,6 +123,12 @@ public class MXMLFileNode extends MXMLNodeBase implements IMXMLFileNode, IScoped
     private ITargetAttributes targetAttributes;
 
     private CSSCompilationSession cssCompilationSession;
+
+    /**
+     * The dependencies that the tree builder added, by qualified name (see
+     * {@link #addTreeDependency(String, DependencyType)}).
+     */
+    private final Map<String, DependencyTypeSet> treeDependencies = new LinkedHashMap<String, DependencyTypeSet>();
 
     void initialize(MXMLTreeBuilder builder)
     {
@@ -468,6 +478,32 @@ public class MXMLFileNode extends MXMLNodeBase implements IMXMLFileNode, IScoped
     public List<IEmbedResolver> getEmbedNodes()
     {
         return embedNodes;
+    }
+
+    /**
+     * Records a dependency that the tree builder added to the project
+     * ({@link MXMLTreeBuilder#addDependency(String, DependencyType)}). A
+     * compilation unit cleaned because a unit it depends on changed keeps its
+     * syntax tree but loses its dependencies, and the tree builder doesn't run
+     * again to add these, so the compilation unit adds them again from here.
+     */
+    void addTreeDependency(String qname, DependencyType type)
+    {
+        DependencyTypeSet types = treeDependencies.get(qname);
+        if (types == null)
+        {
+            types = DependencyTypeSet.noneOf();
+            treeDependencies.put(qname, types);
+        }
+        types.add(type);
+    }
+
+    /**
+     * @return The dependencies that the tree builder added, by qualified name.
+     */
+    public Map<String, DependencyTypeSet> getTreeDependencies()
+    {
+        return treeDependencies;
     }
 
     // TODO: this method should should be merged with FileNode.addRequiredResourceBundle()

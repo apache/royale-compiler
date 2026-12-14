@@ -24,7 +24,11 @@ import static com.google.common.collect.Collections2.transform;
 
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.Map;
+
+import org.apache.royale.compiler.common.DependencyTypeSet;
 import org.apache.royale.compiler.css.ICSSDocument;
+import org.apache.royale.compiler.definitions.IDefinition;
 import org.apache.royale.compiler.filespecs.IFileSpecification;
 import org.apache.royale.compiler.internal.as.codegen.CodeGeneratorManager;
 import org.apache.royale.compiler.internal.definitions.ClassDefinition;
@@ -34,6 +38,7 @@ import org.apache.royale.compiler.internal.parsing.mxml.MXMLScopeBuilder;
 import org.apache.royale.compiler.internal.projects.CompilerProject;
 import org.apache.royale.compiler.internal.projects.DefinitionPriority;
 import org.apache.royale.compiler.internal.projects.RoyaleProject;
+import org.apache.royale.compiler.internal.scopes.ASProjectScope;
 import org.apache.royale.compiler.internal.scopes.MXMLFileScope;
 import org.apache.royale.compiler.internal.scopes.TypeScope;
 import org.apache.royale.compiler.internal.tree.mxml.MXMLDocumentNode;
@@ -48,6 +53,7 @@ import org.apache.royale.compiler.problems.ICompilerProblem;
 import org.apache.royale.compiler.problems.UnexpectedExceptionProblem;
 import org.apache.royale.compiler.tree.mxml.IMXMLFileNode;
 import org.apache.royale.compiler.tree.mxml.IMXMLStyleNode;
+import org.apache.royale.compiler.units.ICompilationUnit;
 import org.apache.royale.compiler.units.requests.IABCBytesRequestResult;
 import org.apache.royale.compiler.units.requests.IFileScopeRequestResult;
 import org.apache.royale.compiler.units.requests.IOutgoingDependenciesRequestResult;
@@ -233,12 +239,38 @@ public class MXMLCompilationUnit extends CompilationUnitBase
         }
     }
 
+    /**
+     * Adds the dependencies that the tree builder found again. They're added
+     * while the tree is built, but a compilation unit that was cleaned because
+     * a unit it depends on changed keeps its syntax tree and loses its
+     * dependencies, so they were missing from the dependency graph (e.g. an
+     * MXML instance tag's class wasn't reachable from the application anymore)
+     * until the file itself changed.
+     */
+    private void addTreeDependencies(MXMLFileNode fileNode)
+    {
+        ASProjectScope projectScope = getProject().getScope();
+        for (Map.Entry<String, DependencyTypeSet> entry : fileNode.getTreeDependencies().entrySet())
+        {
+            String qname = entry.getKey();
+            IDefinition definition = projectScope.findDefinitionByName(qname);
+            if (definition == null)
+                continue;
+
+            ICompilationUnit otherCU = projectScope.getCompilationUnitForDefinition(definition);
+            if (otherCU != null)
+                getProject().addDependency(this, otherCU, entry.getValue(), qname);
+        }
+    }
+
     @Override
     protected IOutgoingDependenciesRequestResult handleOutgoingDependenciesRequest () throws InterruptedException
     {
         // Fulfill other requests before profiling this request.
         final ISyntaxTreeRequestResult syntaxTreeRequestResult = getSyntaxTreeRequest().get();
         final MXMLFileNode fileNode = (MXMLFileNode)syntaxTreeRequestResult.getAST();
+
+        addTreeDependencies(fileNode);
 
         startParsingImports(fileNode);
 
