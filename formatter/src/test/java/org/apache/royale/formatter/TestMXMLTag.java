@@ -20,10 +20,22 @@
 package org.apache.royale.formatter;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+
+import org.apache.royale.formatter.config.FirstAttributeNewLine;
+import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 
 public class TestMXMLTag extends BaseFormatterTests {
+	@Rule
+	public TemporaryFolder temporaryFolder = new TemporaryFolder();
+
 	@Test
 	public void testSelfClosingTag() {
 		FormatterSettings settings = new FormatterSettings();
@@ -261,6 +273,86 @@ public class TestMXMLTag extends BaseFormatterTests {
 				"\ttwo=\"2\"/>",
 				// @formatter:on
 				result);
+	}
+
+	@Test
+	public void testFirstAttributeModesWithInlineMultipleAttributes() {
+		String input = "<s:Tag one=\"1\" two=\"2\"/>";
+		String wrapped = "<s:Tag\n\tone=\"1\" two=\"2\"/>";
+		assertFirstAttributeMode(FirstAttributeNewLine.NEVER, false, input, input);
+		assertFirstAttributeMode(FirstAttributeNewLine.ALWAYS, false, input, wrapped);
+		assertFirstAttributeMode(FirstAttributeNewLine.IF_MULTIPLE, false, input, wrapped);
+	}
+
+	@Test
+	public void testFirstAttributeModesWithOneAttribute() {
+		String input = "<s:Tag one=\"1\"/>";
+		assertFirstAttributeMode(FirstAttributeNewLine.NEVER, true, input, input);
+		assertFirstAttributeMode(FirstAttributeNewLine.IF_MULTIPLE, true, input, input);
+		assertFirstAttributeMode(FirstAttributeNewLine.ALWAYS, true, input, "<s:Tag\n\tone=\"1\"/>");
+		assertFirstAttributeMode(FirstAttributeNewLine.ALWAYS, false, input, "<s:Tag\n\tone=\"1\"/>");
+	}
+
+	@Test
+	public void testFirstAttributeModeWithNoAttributes() {
+		String input = "<s:Tag/>";
+		assertFirstAttributeMode(FirstAttributeNewLine.ALWAYS, false, input, input);
+		assertFirstAttributeMode(FirstAttributeNewLine.IF_MULTIPLE, false, input, input);
+	}
+
+	@Test
+	public void testFirstAttributeModeWithOneAttributePerLine() {
+		assertFirstAttributeMode(FirstAttributeNewLine.IF_MULTIPLE, true,
+				"<s:Tag one=\"1\" two=\"2\"/>",
+				"<s:Tag\n\tone=\"1\"\n\ttwo=\"2\"/>");
+	}
+
+	@Test
+	public void testFirstAttributeModeWithMultilineAttributeValue() {
+		String input = "<s:Tag one=\"first\nsecond\"\n\ttwo=\"2\"/>";
+		assertFirstAttributeMode(FirstAttributeNewLine.IF_MULTIPLE, false, input,
+				"<s:Tag\n\tone=\"first\nsecond\"\n\ttwo=\"2\"/>");
+	}
+
+	@Test
+	public void testFirstAttributeModeCommandLine() throws IOException {
+		File file = temporaryFolder.newFile("input.mxml");
+		String input = "<s:Tag one=\"1\" two=\"2\"/>";
+		Files.write(file.toPath(), input.getBytes(StandardCharsets.UTF_8));
+		assertEquals(0, new FORMATTER().execute(new String[] {
+				"-write-files=true", "-mxml-insert-new-line-attributes=false", file.getAbsolutePath()
+		}));
+		assertEquals(input, new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8));
+		assertEquals(0, new FORMATTER().execute(new String[] {
+				"-write-files=true", "-mxml-insert-new-line-attributes=false",
+				"-mxml-insert-new-line-first-attribute=if-multiple", file.getAbsolutePath()
+		}));
+		assertEquals("<s:Tag\n\tone=\"1\" two=\"2\"/>",
+				new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8));
+	}
+
+	@Test
+	public void testFirstAttributeModeRejectsInvalidCommandLineValue() throws IOException {
+		File file = temporaryFolder.newFile("invalid-mode.mxml");
+		String input = "<s:Tag one=\"1\"/>";
+		Files.write(file.toPath(), input.getBytes(StandardCharsets.UTF_8));
+		int exitCode = new FORMATTER().execute(new String[] {
+				"-write-files=true", "-mxml-insert-new-line-first-attribute=invalid", file.getAbsolutePath()
+		});
+		assertNotEquals(0, exitCode);
+		assertEquals(input, new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8));
+	}
+
+	private void assertFirstAttributeMode(FirstAttributeNewLine mode, boolean betweenAttributes, String input,
+			String expected) {
+		FormatterSettings settings = new FormatterSettings();
+		settings.insertSpaces = false;
+		settings.mxmlInsertNewLineBetweenAttributes = betweenAttributes;
+		settings.mxmlInsertNewLineBeforeFirstAttribute = mode;
+		MXMLTokenFormatter formatter = new MXMLTokenFormatter(settings);
+		String result = formatter.format("file.mxml", input, problems);
+		assertEquals(expected, result);
+		assertEquals(expected, formatter.format("file.mxml", result, problems));
 	}
 
 	@Test

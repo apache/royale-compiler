@@ -262,7 +262,9 @@ public class MXMLTokenFormatter extends BaseTokenFormatter {
 					if (nextToken != null && nextToken.getType() != MXMLTokenTypes.TOKEN_TAG_END
 							&& nextToken.getType() != MXMLTokenTypes.TOKEN_EMPTY_TAG_END) {
 						attributeIndent = getAttributeIndent(token);
-						if (nextToken.getType() != TOKEN_TYPE_EXTRA) {
+						if (shouldInsertNewLineBeforeFirstAttribute(tokens, i + 1)) {
+							numRequiredNewLines = 1;
+						} else if (nextToken.getType() != TOKEN_TYPE_EXTRA) {
 							requiredSpace = true;
 						}
 					}
@@ -437,6 +439,31 @@ public class MXMLTokenFormatter extends BaseTokenFormatter {
 					}
 					break;
 				}
+			}
+		}
+		return false;
+	}
+
+	private boolean shouldInsertNewLineBeforeFirstAttribute(List<IMXMLToken> tokens, int startIndex) {
+		int minimumAttributes;
+		switch (settings.mxmlInsertNewLineBeforeFirstAttribute) {
+			case ALWAYS:
+				minimumAttributes = 1;
+				break;
+			case IF_MULTIPLE:
+				minimumAttributes = 2;
+				break;
+			default:
+				return false;
+		}
+		int numAttributes = 0;
+		for (int i = startIndex; i < tokens.size(); i++) {
+			int type = tokens.get(i).getType();
+			if (type == MXMLTokenTypes.TOKEN_TAG_END || type == MXMLTokenTypes.TOKEN_EMPTY_TAG_END) {
+				break;
+			}
+			if (type == MXMLTokenTypes.TOKEN_NAME && ++numAttributes == minimumAttributes) {
+				return true;
 			}
 		}
 		return false;
