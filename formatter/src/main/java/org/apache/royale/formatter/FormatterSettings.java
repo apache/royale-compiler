@@ -19,6 +19,7 @@
 
 package org.apache.royale.formatter;
 
+import org.apache.royale.formatter.config.FirstAttributeNewLine;
 import org.apache.royale.formatter.config.Semicolons;
 
 public class FormatterSettings {
@@ -42,6 +43,6 @@ public class FormatterSettings {
 	public boolean indentSwitchContents = true;
 	public boolean mxmlAlignAttributes = false;
 	public boolean mxmlInsertNewLineBetweenAttributes = false;
-	public boolean mxmlInsertNewLineBeforeFirstAttribute = false;
+	public FirstAttributeNewLine mxmlInsertNewLineBeforeFirstAttribute = FirstAttributeNewLine.NEVER;
 	public boolean mxmlIndentCData = true;
 }

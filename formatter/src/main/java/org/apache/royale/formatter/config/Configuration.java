@@ -630,18 +630,33 @@ public class Configuration {
     // 'mxml-insert-new-line-first-attribute' option
     //
 
-    private boolean mxmlInsertNewLineBeforeFirstAttribute = false;
+    private FirstAttributeNewLine mxmlInsertNewLineBeforeFirstAttribute = FirstAttributeNewLine.NEVER;
 
-    public boolean getMxmlInsertNewLineBeforeFirstAttribute()
+    public FirstAttributeNewLine getMxmlInsertNewLineBeforeFirstAttribute()
     {
         return mxmlInsertNewLineBeforeFirstAttribute;
     }
 
     @Config
     @Mapping("mxml-insert-new-line-first-attribute")
-    public void setMxmlInsertNewLineBeforeFirstAttribute(ConfigurationValue cv, boolean b)
+    @Arguments("mode")
+    public void setMxmlInsertNewLineBeforeFirstAttribute(ConfigurationValue cv, String value)
+            throws ConfigurationException
     {
-        this.mxmlInsertNewLineBeforeFirstAttribute = b;
+        switch (value)
+        {
+            case "always":
+                mxmlInsertNewLineBeforeFirstAttribute = FirstAttributeNewLine.ALWAYS;
+                break;
+            case "never":
+                mxmlInsertNewLineBeforeFirstAttribute = FirstAttributeNewLine.NEVER;
+                break;
+            case "if-multiple":
+                mxmlInsertNewLineBeforeFirstAttribute = FirstAttributeNewLine.IF_MULTIPLE;
+                break;
+            default:
+                throw new ConfigurationException.BadValue(value, cv.getVar(), cv.getSource(), cv.getLine());
+        }
     }
 
     //
