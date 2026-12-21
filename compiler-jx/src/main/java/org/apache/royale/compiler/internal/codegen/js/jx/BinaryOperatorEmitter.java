@@ -792,9 +792,10 @@ public class BinaryOperatorEmitter extends JSSubEmitter implements
             if (id != ASTNodeID.Op_CommaID && !xmlAdd)
                 write(ASEmitterTokens.SPACE);
 
+            boolean isLogicalAssignment = id == ASTNodeID.Op_LogicalAndAssignID
+                    || id == ASTNodeID.Op_LogicalOrAssignID;
             // (erikdebruin) rewrite 'a &&= b' to 'a = a && b'
-            if (id == ASTNodeID.Op_LogicalAndAssignID
-                    || id == ASTNodeID.Op_LogicalOrAssignID)
+            if (isLogicalAssignment)
             {
                 IExpressionNode lnode = node
                         .getLeftOperandNode();
@@ -824,7 +825,15 @@ public class BinaryOperatorEmitter extends JSSubEmitter implements
 
 			if (isAssignment)
 			{
-				getEmitter().emitAssignmentCoercion(node.getRightOperandNode(), node.getLeftOperandNode().resolveType(getProject()));
+				IExpressionNode rightOperand = node.getRightOperandNode();
+				// The generated logical operator binds more tightly than a ternary.
+				boolean groupTernary = isLogicalAssignment && rightOperand instanceof ITernaryOperatorNode
+						&& !rightOperand.hasParenthesis();
+				if (groupTernary)
+					write(ASEmitterTokens.PAREN_OPEN);
+				getEmitter().emitAssignmentCoercion(rightOperand, node.getLeftOperandNode().resolveType(getProject()));
+				if (groupTernary)
+					write(ASEmitterTokens.PAREN_CLOSE);
 			}
 			else
 			{

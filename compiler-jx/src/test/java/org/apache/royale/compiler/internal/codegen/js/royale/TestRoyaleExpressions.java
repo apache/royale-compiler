@@ -230,6 +230,31 @@ public class TestRoyaleExpressions extends TestExpressions
     }
 
     @Test
+    public void testVisitBinaryOperatorNode_LogicalOrAssignmentWithTernary()
+    {
+        IBinaryOperatorNode node = getBinaryNode(
+                "var value:String; var useFallback:Boolean; value ||= useFallback ? \"fallback\" : \"\"");
+        asBlockWalker.visitBinaryOperator(node);
+        assertOut("value = value || (useFallback ? \"fallback\" : \"\")");
+    }
+
+    @Test
+    public void testVisitBinaryOperatorNode_LogicalAndAssignmentWithTernary()
+    {
+        IBinaryOperatorNode node = getBinaryNode("a &&= b ? c : d");
+        asBlockWalker.visitBinaryOperator(node);
+        assertOut("a = a && (b ? c : d)");
+    }
+
+    @Test
+    public void testVisitBinaryOperatorNode_LogicalAssignmentWithParenthesizedTernary()
+    {
+        IBinaryOperatorNode node = getBinaryNode("a ||= (b ? c : d)");
+        asBlockWalker.visitBinaryOperator(node);
+        assertOut("a = a || (b ? c : d)");
+    }
+
+    @Test
     public void testVisitBinaryOperatorNode_getterAtEndOfLeftSide()
     {
         IBinaryOperatorNode node = (IBinaryOperatorNode) getNode(
