@@ -18,6 +18,7 @@ Apache Royale Compiler 1.0.0
 - compiler: Added `js-vector-emulation-literal-function` option to optionally customize how `new <T>[]` vectors are emitted.
 - compiler: Added `js-vector-emulation-element-types` option to optionally customize how parameters are passed to the `js-vector-emulation-class` type.
 - compiler: Fixed missing function call signature checks on `super.method()` member access.
+- compiler: Fixed JavaScript precedence for ternary expressions on the right-hand side of `||=` and `&&=` ([#258](https://github.com/apache/royale-compiler/issues/258)).
 - compiler: Fixed incorrect method name in error message for undefined method when name starts with `@` symbol.
 - compiler: Fixed exception when parsing CSS `@font-face` rule and `src` value is an unexpected type.
 - compiler: Fixed missing source location for `[Embed]` metadata node.
