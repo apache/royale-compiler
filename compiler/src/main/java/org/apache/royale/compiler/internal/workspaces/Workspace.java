@@ -633,6 +633,14 @@ public final class Workspace implements IWorkspace
                 compilationUnitsToInvalidate.addAll(relatedCompilationUnits);
                 compilationUnitsToInvalidate.addAll(getCompilationUnitsDependingOnMissingDefinitions(relatedCompilationUnits));
             }
+            else
+            {
+                // the file may already be known. for example, some tools save
+                // a file by writing a new one and moving it over the original,
+                // which may be reported as an added file. its existing
+                // compilation units are out of date, same as in fileChanged().
+                compilationUnitsToInvalidate.addAll(collectAssociatedCompilationUnits(addedFile));
+            }
 
             // even if no compilation units were added, the added file may be a missing file which was
             // a source for an embed, so need to invalidate any CUs which have a dependency on the missing filename
