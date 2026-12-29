@@ -246,4 +246,74 @@ public class TestMXMLScript extends BaseFormatterTests {
 				// @formatter:on
 				result);
 	}
+
+	@Test
+	public void testScriptWithBlankLinesIndentCDataEnabled() {
+		FormatterSettings settings = new FormatterSettings();
+		settings.insertSpaces = false;
+		settings.mxmlIndentCData = true;
+		MXMLTokenFormatter formatter = new MXMLTokenFormatter(settings);
+		String result = formatter.format("file.mxml",
+		// @formatter:off
+			"<s:Application>\n" +
+			"<fx:Script>\n" +
+			"<![CDATA[\n" +
+			"public var a: Number=123.4;\n" +
+			"\t\t\n" +
+			"public var b: Number=567.8;\n" +
+			"]]>\n" +
+			"</fx:Script>\n" +
+			"</s:Application>",
+			// @formatter:on
+			problems
+		);
+		assertEquals(
+		// @formatter:off
+				"<s:Application>\n" +
+				"\t<fx:Script>\n" +
+				"\t\t<![CDATA[\n" +
+				"\t\t\tpublic var a:Number = 123.4;\n" +
+				"\n" +
+				"\t\t\tpublic var b:Number = 567.8;\n" +
+				"\t\t]]>\n" +
+				"\t</fx:Script>\n" +
+				"</s:Application>",
+				// @formatter:on
+				result);
+	}
+
+	@Test
+	public void testScriptWithBlankLinesIndentCDataDisabled() {
+		FormatterSettings settings = new FormatterSettings();
+		settings.insertSpaces = false;
+		settings.mxmlIndentCData = false;
+		MXMLTokenFormatter formatter = new MXMLTokenFormatter(settings);
+		String result = formatter.format("file.mxml",
+		// @formatter:off
+			"<s:Application>\n" +
+			"<fx:Script>\n" +
+			"<![CDATA[\n" +
+			"public var a: Number=123.4;\n" +
+			"\t\t\n" +
+			"public var b: Number=567.8;\n" +
+			"]]>\n" +
+			"</fx:Script>\n" +
+			"</s:Application>",
+			// @formatter:on
+			problems
+		);
+		assertEquals(
+		// @formatter:off
+				"<s:Application>\n" +
+				"\t<fx:Script>\n" +
+				"\t<![CDATA[\n" +
+				"\t\tpublic var a:Number = 123.4;\n" +
+				"\n" +
+				"\t\tpublic var b:Number = 567.8;\n" +
+				"\t]]>\n" +
+				"\t</fx:Script>\n" +
+				"</s:Application>",
+				// @formatter:on
+				result);
+	}
 }
