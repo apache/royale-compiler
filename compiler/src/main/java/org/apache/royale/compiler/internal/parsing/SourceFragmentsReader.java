@@ -83,6 +83,30 @@ public class SourceFragmentsReader extends StringReader
                 logicalFragmentBoundaries[i] +
                 sourceFragments[i].getLogicalText().length();
         }
+        
+        // Find the logical line and column where each fragment starts.
+        logicalFragmentLines = new int[n];
+        logicalFragmentColumns = new int[n];
+        String logicalText = concatLogicalText(sourceFragments);
+        int line = 0;
+        int column = 0;
+        for (int i = 0; i < n; i++)
+        {
+            logicalFragmentLines[i] = line;
+            logicalFragmentColumns[i] = column;
+            for (int j = logicalFragmentBoundaries[i]; j < logicalFragmentBoundaries[i + 1]; j++)
+            {
+                if (SourceFragment.isLineBreak(logicalText, j))
+                {
+                    line++;
+                    column = 0;
+                }
+                else
+                {
+                    column++;
+                }
+            }
+        }
     }
     
     public SourceFragmentsReader(String sourcePath, ISourceFragment[] sourceFragments)
@@ -106,6 +130,16 @@ public class SourceFragmentsReader extends StringReader
      * logical offset and determine which fragment it came from.
      */
     private int[] logicalFragmentBoundaries;
+    
+    /**
+     * The logical line where each source fragment starts.
+     */
+    private int[] logicalFragmentLines;
+    
+    /**
+     * The logical column where each source fragment starts.
+     */
+    private int[] logicalFragmentColumns;
     
     public void adjustLocation(TokenBase token)
     {      
@@ -142,25 +176,51 @@ public class SourceFragmentsReader extends StringReader
         physicalEnd -= endDelta;
         token.setEnd(physicalEnd);
         
-        // Convert token's 'line' from logical to physical.
+        // Convert token's 'line' and 'column' from logical to physical.
         int logicalLine = token.getLine();
-        int physicalLine = logicalLine + sourceFragments[i].getPhysicalLine();;
-        token.setLine(physicalLine);
-        
-        // Convert token's 'column' from logical to physical.
         int logicalColumn = token.getColumn();
-        int physicalColumn = logicalColumn + sourceFragments[i].getPhysicalColumn();
-        token.setColumn(physicalColumn);
+        token.setLine(getPhysicalLine(i, logicalLine));
+        token.setColumn(getPhysicalColumn(i, logicalLine, logicalColumn));
         
-        // Convert token's 'end line' from logical to physical.
+        // Convert token's 'end line' and 'end column' from logical to physical.
         int logicalEndLine = token.getEndLine();
-        int physicalEndLine = logicalEndLine + sourceFragments[i].getPhysicalLine();
-        token.setEndLine(physicalEndLine);
-        
-        // Convert token's 'end column' from logical to physical.
         int logicalEndColumn = token.getEndColumn();
-        int physicalEndColumn = logicalEndColumn + sourceFragments[i].getPhysicalColumn();
+        int physicalEndColumn = getPhysicalColumn(j, logicalEndLine, logicalEndColumn);
+        if (isEntity(sourceFragments[j]))
+        {
+            // The token ends after the entire entity.
+            physicalEndColumn = sourceFragments[j].getPhysicalColumn() +
+                                sourceFragments[j].getPhysicalText().length();
+        }
+        token.setEndLine(getPhysicalLine(j, logicalEndLine));
         token.setEndColumn(physicalEndColumn);
+    }
+    
+    private int getPhysicalLine(int fragmentIndex, int logicalLine)
+    {
+        return sourceFragments[fragmentIndex].getPhysicalLine() +
+               logicalLine - logicalFragmentLines[fragmentIndex];
+    }
+    
+    private int getPhysicalColumn(int fragmentIndex, int logicalLine, int logicalColumn)
+    {
+        // After a line break inside the fragment, columns count from the start
+        // of the line, and it doesn't matter where the fragment starts.
+        if (logicalLine != logicalFragmentLines[fragmentIndex])
+            return logicalColumn;
+        
+        return sourceFragments[fragmentIndex].getPhysicalColumn() +
+               logicalColumn - logicalFragmentColumns[fragmentIndex];
+    }
+    
+    /**
+     * Determines if a fragment is an entity, such as <code>&amp;amp;</code>, which
+     * is a single logical character.
+     */
+    private static boolean isEntity(ISourceFragment fragment)
+    {
+        return fragment.getPhysicalText().startsWith("&") &&
+               !fragment.getPhysicalText().equals(fragment.getLogicalText());
     }
     
     private int getFragmentIndexForStart(int start)
