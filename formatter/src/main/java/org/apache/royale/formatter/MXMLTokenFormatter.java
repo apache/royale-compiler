@@ -371,7 +371,9 @@ public class MXMLTokenFormatter extends BaseTokenFormatter {
 			String[] formattedLines = formattedScriptText.split("\n");
 			String lineIndent = (requireCdata && settings.mxmlIndentCData) ? (indent + indent + indent) : (indent + indent);
 			for (int i = 0; i < formattedLines.length; i++) {
-				formattedLines[i] = lineIndent + formattedLines[i];
+				if (!formattedLines[i].isEmpty()) {
+					formattedLines[i] = lineIndent + formattedLines[i];
+				}
 			}
 			formattedScriptText = String.join("\n", formattedLines);
 		}
