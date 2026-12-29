@@ -39,6 +39,7 @@ import org.apache.royale.compiler.mxml.IMXMLData;
 import org.apache.royale.compiler.mxml.IMXMLTagData;
 import org.apache.royale.compiler.mxml.IMXMLUnitData;
 import org.apache.royale.compiler.mxml.IXMLNameResolver;
+import org.apache.royale.compiler.units.ICompilationUnit;
 
 import com.google.common.collect.ImmutableSet;
 
@@ -457,7 +458,20 @@ public class MXMLFileScope extends ASFileScope implements IXMLNameResolver
         if (definitionTagClassDef != null)
             return definitionTagClassDef;
         
-        return project.resolveXMLNameToDefinition(tagXMLName, mxmlDialect);
+        IDefinition definition = project.resolveXMLNameToDefinition(tagXMLName, mxmlDialect);
+
+        // If a definition could not be found, keep track of its base name and
+        // this file's compilation unit, so that the compilation unit is updated
+        // if the definition is added to the project later. ActionScript
+        // references are tracked in ASProjectScope.findDefinitionByName().
+        if (definition == null)
+        {
+            ICompilationUnit compilationUnit = project.getScope().getCompilationUnitForScope(this);
+            if (compilationUnit != null)
+                project.addUnfoundDefinitionDependency(tagXMLName.getName(), compilationUnit);
+        }
+
+        return definition;
     }
     
     /**
