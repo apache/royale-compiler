@@ -302,9 +302,14 @@ public class MXMLTagAttributeData extends SourceLocation implements IMXMLTagAttr
         ISourceLocation location = getValueLocation();
         MXMLDialect mxmlDialect = getMXMLDialect();
 
-        String s = EntityProcessor.parseAsString(value, location, mxmlDialect, problems);
-        ISourceFragment[] result = new ISourceFragment[1];
-        result[0] = new SourceFragment(s, location);
+        // Each entity is a separate fragment, so that whatever follows an entity
+        // keeps its physical location.
+        ISourceFragment[] result = EntityProcessor.parse(value, location, mxmlDialect, problems);
+        if (result.length == 0)
+        {
+            // An empty value still needs a fragment that knows its location.
+            result = new ISourceFragment[] { new SourceFragment("", location) };
+        }
         return result;
     }
 

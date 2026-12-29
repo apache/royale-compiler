@@ -102,4 +102,20 @@ public class MXMLImplementsNodeTests extends MXMLNodeBaseTests
 		assertThat("interfaceNode1.getNodeID", interfaceNode1.getNodeID(), is(ASTNodeID.FullNameID));
 		assertThat("interfaceNode1.getName", interfaceNode1.getName(), is("c.d.I2"));
 	}
+	
+	@Test
+	public void MXMLImplementsNode_columns()
+	{
+		String[] code = new String[]
+		{
+			"implements='I1, I2'"
+		};
+		IMXMLImplementsNode node = getMXMLImplementsNode(code);
+		String line = getMXML(code).split("\n")[1];
+		for (IIdentifierNode interfaceNode : node.getInterfaceNodes())
+		{
+			assertThat("getLine", interfaceNode.getLine(), is(1));
+			assertThat("columns", line.substring(interfaceNode.getColumn(), interfaceNode.getEndColumn()), is(interfaceNode.getName()));
+		}
+	}
 }

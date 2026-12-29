@@ -533,8 +533,10 @@ public class MXMLTreeBuilder
         else
         {
             String text = SourceFragmentsReader.concatLogicalText(fragments);
-            if (propertyNode != null && propertyNode.getName().equals("innerHTML"))
+            if (propertyNode != null && propertyNode.getName().equals("innerHTML") && !isAttribute)
             {
+                // entities in child text stay as they are, but in an attribute
+                // they are always replaced
                 text = SourceFragmentsReader.concatPhysicalText(fragments);
             }
             if (flags.contains(TextParsingFlags.ALLOW_BINDING))

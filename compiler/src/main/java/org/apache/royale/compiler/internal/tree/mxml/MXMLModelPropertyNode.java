@@ -105,7 +105,7 @@ class MXMLModelPropertyNode extends MXMLModelPropertyContainerNodeBase implement
         Collection<ICompilerProblem> problems = builder.getProblems();
         ISourceFragment[] fragments = attribute.getValueFragments(problems);
         ISourceLocation location = attribute.getValueLocation();
-        instanceNode = createInstanceNode(builder, fragments, location);
+        instanceNode = createInstanceNode(builder, fragments, location, true);
     }
 
     @Override
@@ -125,7 +125,7 @@ class MXMLModelPropertyNode extends MXMLModelPropertyContainerNodeBase implement
     {
         Collection<ICompilerProblem> problems = builder.getProblems();
         ISourceFragment[] fragments = text.getFragments(problems);
-        MXMLInstanceNode instanceNode = createInstanceNode(builder, fragments, text);
+        MXMLInstanceNode instanceNode = createInstanceNode(builder, fragments, text, false);
         info.addChildNode(instanceNode);
     }
 
@@ -149,11 +149,12 @@ class MXMLModelPropertyNode extends MXMLModelPropertyContainerNodeBase implement
 
     private MXMLInstanceNode createInstanceNode(MXMLTreeBuilder builder,
                                                 ISourceFragment[] fragments,
-                                                ISourceLocation location)
+                                                ISourceLocation location,
+                                                boolean isAttribute)
     {
         ITypeDefinition anyType = ClassDefinition.getAnyTypeClassDefinition();
         MXMLClassDefinitionNode classNode =
                 (MXMLClassDefinitionNode)getClassDefinitionNode();
-        return builder.createInstanceNode(this, anyType, fragments, location, FLAGS, classNode);
+        return builder.createInstanceNode(this, anyType, fragments, location, FLAGS, classNode, isAttribute);
     }
 }

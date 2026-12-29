@@ -234,45 +234,45 @@ class MXMLDataBindingParser
 
         for (ISourceFragment fragment : fragments)
         {
-            // Get the character indexes where '{' and '}' for databindings are.
-            List<Integer> braceIndices = scanResult.get(fragment);
-
-            if (braceIndices == null)
+            // Break up the fragment into subfragments around the '{' and '}'
+            // characters, if it has any that begin or end a databinding.
+            int beginIndex = 0;
+            for (int braceIndex : scanResult.get(fragment))
             {
-                if (currentList == null)
-                    currentList = newFragmentList(result, inDataBinding);
+                addSubfragment(result, currentList, inDataBinding, fragment, beginIndex, braceIndex);
+                beginIndex = braceIndex + 1;
 
-                // If there is no '{' or '}' in this fragment,
-                // add the fragment to the current fragment list.
-                currentList.add(fragment);
+                // The next subfragment is on the other side of the brace,
+                // so it starts a new list.
+                currentList = null;
+                inDataBinding = !inDataBinding;
             }
-            else
-            {
-                // Otherwise, we'll have to break up the fragment.
-                // Add an end-of-fragment index at the end of the list
-                // so that we don't miss the last subfragment.
-                braceIndices.add(fragment.getLogicalText().length());
 
-                // Break up the fragment into subfragments around
-                // the '{' and '}' characters.
-                // Add each subfragment to the appropriate list.
-                int beginIndex = 0;
-                for (int braceIndex : braceIndices)
-                {
-                    ISourceFragment subfragment =
-                            ((SourceFragment)fragment).subfragment(beginIndex, braceIndex);
-                    if (subfragment != null)
-                    {
-                        currentList = newFragmentList(result, inDataBinding);
-                        currentList.add(subfragment);
-                    }
-                    beginIndex = braceIndex + 1;
-                    inDataBinding = !inDataBinding;
-                }
-            }
+            // Add what's left. If the next fragment is on the same side of the
+            // braces, then it is added to the same list.
+            currentList = addSubfragment(result, currentList, inDataBinding, fragment, beginIndex, fragment.getLogicalText().length());
         }
 
         return result;
+    }
+
+    /**
+     * Adds part of a fragment to the current list, or to a new list if there is
+     * no current list. Returns the current list.
+     */
+    private static FragmentList addSubfragment(List<FragmentList> result, FragmentList currentList,
+                                               boolean inDataBinding, ISourceFragment fragment,
+                                               int beginIndex, int endIndex)
+    {
+        ISourceFragment subfragment = ((SourceFragment)fragment).subfragment(beginIndex, endIndex);
+        if (subfragment == null)
+            return currentList;
+
+        if (currentList == null)
+            currentList = newFragmentList(result, inDataBinding);
+
+        currentList.add(subfragment);
+        return currentList;
     }
 
     private static FragmentList newFragmentList(List<FragmentList> result, boolean inDataBinding)

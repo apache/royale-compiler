@@ -99,6 +99,9 @@ public class SourceFragment implements ISourceFragment
     
     /**
      * Returns a subfragment from the fragment.
+     * <p>
+     * A fragment whose physical text and logical text are different, such as an
+     * entity, can't be divided. Its only subfragment is the entire fragment.
      * 
      * @param beginIndex The beginning character index within the logical text.
      * 
@@ -114,12 +117,40 @@ public class SourceFragment implements ISourceFragment
         if (beginIndex == endIndex)
             return null;
         
-        return new SourceFragment(
-            physicalText.substring(beginIndex, endIndex),
-            logicalText.substring(beginIndex, endIndex),
-            physicalStart + beginIndex,
-            physicalLine,
-            physicalColumn + beginIndex);
+        if (beginIndex == 0 && endIndex == logicalText.length())
+            return this;
+        
+        assert physicalText.equals(logicalText) : "Can't divide a fragment with different physical and logical text";
+        
+        int line = physicalLine;
+        int column = physicalColumn;
+        for (int i = 0; i < beginIndex; i++)
+        {
+            if (isLineBreak(logicalText, i))
+            {
+                line++;
+                column = 0;
+            }
+            else
+            {
+                column++;
+            }
+        }
+        
+        String text = logicalText.substring(beginIndex, endIndex);
+        return new SourceFragment(text, text, physicalStart + beginIndex, line, column);
+    }
+    
+    /**
+     * Determines if a line ends with the character at the specified index. In
+     * <code>\r\n</code>, only the <code>\n</code> ends the line.
+     */
+    static boolean isLineBreak(String text, int index)
+    {
+        char c = text.charAt(index);
+        if (c == '\r')
+            return index + 1 == text.length() || text.charAt(index + 1) != '\n';
+        return c == '\n';
     }
     
     /**
